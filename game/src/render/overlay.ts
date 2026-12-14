@@ -9,6 +9,7 @@ export const ICON: Record<ItemId, string> = {
   tomato: '🍅', corn: '🌽', egg: '🥚', milk: '🥛', truffle: '🍄', juice: '🧃', cheese: '🧀', pie: '🥧',
   honey: '🍯', apple: '🍎', cider: '🍾', icecream: '🍦', wheat: '🌾', flour: '🥡', bread: '🍞',
   pumpkin: '🎃', gingerbread: '🍪', fish: '🐟', smoked: '🍢',
+  carrot: '🥕', potato: '🥔', chips: '🍟', cucumber: '🥒', pickles: '🫙', strawberry: '🍓', jam: '🥫', cabbage: '🥬', salad: '🥗',
 };
 
 interface Floater { el: HTMLDivElement; x: number; y: number; z: number; life: number }

@@ -329,10 +329,10 @@ describe('farm life', () => {
     expect(incomePerSec(n)).toBeCloseTo(incomePerSec(fresh) * (1 + BALANCE.prestige.step), 5);
   });
 
-  it('migrates v5 saves to v6 with the new fields', () => {
+  it('migrates v5 saves to the latest version with the new fields', () => {
     const v5 = { v: 5, money: 666, zoneIndex: 12, unlocked: ['register', 'plot_tomato', 'shelf_tomato'], helpers: [] };
     const s = migrate(v5)!;
-    expect(s.v).toBe(6);
+    expect(s.v).toBe(7);
     expect(s.crystals).toBe(0);
     expect(s.orders).toEqual([]);
     expect(s.fridges).toEqual([]);

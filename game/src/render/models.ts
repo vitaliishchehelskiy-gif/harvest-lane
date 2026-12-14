@@ -187,6 +187,55 @@ export function itemGeometry(id: ItemId, color: string): THREE.BufferGeometry {
       part(sph(0.035, 6, 4), '#e8a050', 0.03, 0.11, 0, { sx: 2.5, sz: 0.6 }),
       part(box(0.03, 0.02, 0.1), '#d9c08a', 0.02, 0.15, 0),
     ]);
+    case 'carrot': return merge([
+      part(cone(0.06, 0.26, 8), color, 0, 0.08, 0, { rz: Math.PI / 2 + 0.15 }),
+      part(cone(0.025, 0.12, 4), '#4fae3c', -0.16, 0.1, -0.02, { rz: Math.PI / 2 + 0.6 }),
+      part(cone(0.025, 0.12, 4), '#69c24a', -0.17, 0.1, 0.03, { rz: Math.PI / 2 - 0.2 }),
+    ]);
+    case 'potato': return merge([
+      shade(part(sph(0.1, 10, 8), color, 0, 0.08, 0, { sx: 1.3, sy: 0.8 }), 0.8),
+      part(sph(0.015, 4, 3), '#8a6a42', 0.05, 0.13, 0.06),
+      part(sph(0.015, 4, 3), '#8a6a42', -0.06, 0.12, 0.04),
+    ]);
+    case 'chips': return merge([
+      part(box(0.2, 0.24, 0.08), '#e8453c', 0, 0.12, 0),
+      part(box(0.21, 0.04, 0.085), '#ffd23f', 0, 0.25, 0),
+      part(sph(0.05, 8, 6), color, 0, 0.12, 0.04, { sz: 0.3 }),
+    ]);
+    case 'cucumber': return merge([
+      part(cap(0.045, 0.2), color, 0, 0.06, 0, { rz: Math.PI / 2 }),
+      part(sph(0.012, 4, 3), '#c8e88a', 0.04, 0.1, 0.03),
+      part(sph(0.012, 4, 3), '#c8e88a', -0.05, 0.1, -0.02),
+    ]);
+    case 'pickles': return merge([
+      part(cyl(0.085, 0.085, 0.2, 12), '#d8f0d0', 0, 0.1, 0),
+      part(cyl(0.078, 0.078, 0.16, 12), color, 0, 0.09, 0),
+      part(cyl(0.09, 0.09, 0.04, 12), '#f2c94a', 0, 0.22, 0),
+    ]);
+    case 'strawberry': return merge([
+      part(cone(0.08, 0.16, 8), color, 0, 0.09, 0, { rx: Math.PI }),
+      part(sph(0.08, 10, 8), color, 0, 0.15, 0, { sy: 0.5 }),
+      part(cone(0.06, 0.03, 6), '#3f9b3a', 0, 0.19, 0),
+      part(sph(0.01, 4, 3), '#ffe08a', 0.04, 0.1, 0.05),
+    ]);
+    case 'jam': return merge([
+      part(cyl(0.08, 0.085, 0.17, 12), color, 0, 0.085, 0),
+      part(cyl(0.1, 0.09, 0.05, 12), '#ffffff', 0, 0.19, 0),
+      part(sph(0.035, 6, 4), '#e8304a', 0, 0.23, 0, { sy: 0.4 }),
+      part(box(0.09, 0.06, 0.01), '#fff3d6', 0, 0.09, 0.083),
+    ]);
+    case 'cabbage': return merge([
+      shade(part(sph(0.13, 12, 10), color, 0, 0.13, 0), 0.75),
+      part(sph(0.1, 10, 8), '#c8f09a', 0, 0.17, 0.02, { sy: 0.8 }),
+      part(cyl(0.12, 0.08, 0.02, 8), '#6cb04a', 0, 0.06, 0),
+    ]);
+    case 'salad': return merge([
+      part(cyl(0.15, 0.09, 0.1, 14), '#ffffff', 0, 0.05, 0),
+      part(sph(0.13, 12, 8), color, 0, 0.1, 0, { sy: 0.45 }),
+      part(sph(0.035, 6, 4), '#e8453c', 0.05, 0.16, 0.03),
+      part(sph(0.03, 6, 4), '#e8453c', -0.06, 0.15, -0.02),
+      part(cyl(0.03, 0.03, 0.01, 8), '#b8e08a', 0, 0.17, -0.05),
+    ]);
   }
 }
 
@@ -389,8 +438,59 @@ export function tomatoPlant(seed = 0): THREE.Mesh {
   return m;
 }
 
-export function plant(kind: 'tomato' | 'corn' | 'wheat' | 'pumpkin', seed = 0): THREE.Mesh {
+export type PlantKind = 'tomato' | 'corn' | 'wheat' | 'pumpkin' | 'carrot' | 'potato' | 'cucumber' | 'strawberry' | 'cabbage';
+
+export function plant(kind: PlantKind, seed = 0): THREE.Mesh {
   if (kind === 'tomato') return tomatoPlant(seed);
+  if (kind === 'carrot') {
+    // Feathery tops poking out of the soil with an orange shoulder.
+    const parts = [part(cyl(0.045, 0.04, 0.05, 8), '#f28a2a', 0, 0.02, 0)];
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.26 + seed;
+      parts.push(part(cone(0.04, 0.3, 4), i % 2 ? '#4fae3c' : '#69c24a', Math.cos(a) * 0.04, 0.18, Math.sin(a) * 0.04, { rz: Math.cos(a) * 0.35, rx: Math.sin(a) * 0.35 }));
+    }
+    return mesh(parts);
+  }
+  if (kind === 'potato') {
+    // Bushy low plant with small white flowers.
+    const parts: THREE.BufferGeometry[] = [part(cyl(0.02, 0.03, 0.2, 5), '#4a8a2e', 0, 0.1, 0)];
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05 + seed;
+      parts.push(shade(part(sph(0.12, 8, 6), i % 2 ? '#4f9a3a' : '#5fae45', Math.cos(a) * 0.14, 0.2 + (i % 3) * 0.05, Math.sin(a) * 0.14, { sy: 0.65 }), 0.8));
+    }
+    parts.push(part(sph(0.025, 5, 4), '#ffffff', 0.04, 0.32, 0.02), part(sph(0.025, 5, 4), '#ffffff', -0.07, 0.3, -0.04));
+    return mesh(parts);
+  }
+  if (kind === 'cucumber') {
+    // Vine climbing a little stick trellis.
+    const parts: THREE.BufferGeometry[] = [part(cyl(0.012, 0.012, 0.62, 4), '#a8743f', 0, 0.31, 0)];
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2.2 + seed;
+      parts.push(shade(part(cyl(0.09, 0.09, 0.015, 7), i % 2 ? '#3f8f3a' : '#4fa443', Math.cos(a) * 0.08, 0.15 + i * 0.1, Math.sin(a) * 0.08, { rx: 0.5 * Math.sin(a), rz: 0.5 * Math.cos(a) }), 0.8));
+    }
+    parts.push(part(sph(0.025, 5, 4), '#ffd23f', 0.06, 0.5, 0.05));
+    return mesh(parts);
+  }
+  if (kind === 'strawberry') {
+    // Low rosette of trifoliate leaves.
+    const parts: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + seed;
+      parts.push(shade(part(sph(0.1, 7, 5), i % 2 ? '#3f9b3a' : '#56b348', Math.cos(a) * 0.15, 0.1 + (i % 2) * 0.04, Math.sin(a) * 0.15, { sy: 0.4 }), 0.8));
+    }
+    parts.push(part(sph(0.03, 5, 4), '#ffffff', 0, 0.18, 0), part(sph(0.014, 4, 3), '#ffd23f', 0, 0.2, 0));
+    return mesh(parts);
+  }
+  if (kind === 'cabbage') {
+    // Wide outer leaves around a pale heart.
+    const parts: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + seed;
+      parts.push(shade(part(cyl(0.12, 0.12, 0.02, 8), i % 2 ? '#7fc05a' : '#8fd06a', Math.cos(a) * 0.14, 0.07, Math.sin(a) * 0.14, { rx: 0.45 * Math.sin(a), rz: -0.45 * Math.cos(a) }), 0.8));
+    }
+    parts.push(part(sph(0.1, 10, 8), '#b8e88a', 0, 0.1, 0, { sy: 0.8 }));
+    return mesh(parts);
+  }
   if (kind === 'wheat') {
     // A small clump of golden stalks with heavy ears.
     const parts: THREE.BufferGeometry[] = [];
@@ -515,6 +615,8 @@ export const SHELF_COLORS: Record<string, string> = {
   truffle: '#8a5a3c', juice: '#ff8a2a', cheese: '#e6b02a', pie: '#b8663a',
   honey: '#f2a81d', apple: '#d93a3a', cider: '#c9862a', icecream: '#ff8fc7', bread: '#b8763a',
   pumpkin: '#f08a24', gingerbread: '#2fa35a', fish: '#3a8fd0', smoked: '#8a5a3c',
+  carrot: '#f28a2a', potato: '#a8804a', chips: '#ffd23f', cucumber: '#3f9b3a', pickles: '#7fa83a',
+  strawberry: '#ff4f6a', jam: '#c8283e', cabbage: '#8fd06a', salad: '#2fb37a',
 };
 
 /** Height of the small shelf sign, where the product's mascot item sits. */
@@ -989,6 +1091,63 @@ export function gingerHouse(): THREE.Mesh {
   for (let i = 0; i < 4; i++) parts.push(part(sph(0.05, 6, 4), i % 2 ? '#3fbf5a' : '#e8453c', -0.45 + i * 0.3, 0.05, 0.53));
   parts.push(part(box(0.2, 0.4, 0.2), '#e8453c', 0.3, 1.3, -0.15), part(box(0.24, 0.06, 0.24), '#ffffff', 0.3, 1.52, -0.15));
   return mesh(parts, [part(box(0.18, 0.16, 0.02), '#ffcf6a', 0.36, 0.5, 0.525, { glow: 1.6 }), part(box(0.18, 0.16, 0.02), '#ffcf6a', -0.36, 0.5, 0.525, { glow: 1.6 })]);
+}
+
+/** Deep fryer cart: steel tub with a basket and a striped chips sign. */
+export function fryer(): THREE.Mesh {
+  return mesh([
+    shade(part(box(1.2, 0.75, 1.1), '#c9cfd6', 0, 0.375, 0), 0.6),
+    part(box(1.26, 0.06, 1.16), '#8a929c', 0, 0.78, 0),
+    part(box(0.8, 0.1, 0.6), '#3a3a3a', 0, 0.84, -0.1),
+    part(box(0.5, 0.25, 0.4), '#d8dde2', 0.05, 1.0, -0.1),
+    part(cyl(0.02, 0.02, 0.5, 4), '#3a3a3a', 0.05, 1.12, 0.25, { rx: 0.9 }),
+    part(box(0.5, 0.35, 0.03), '#e8453c', 0, 0.45, 0.56),
+    part(box(0.5, 0.08, 0.035), '#ffd23f', 0, 0.45, 0.565),
+  ], [part(box(0.7, 0.02, 0.5), '#ffcf4a', 0, 0.9, -0.1, { glow: 1.6 })]);
+}
+
+/** Pickle cellar: two big barrels and shelves of green jars. */
+export function pickler(): THREE.Mesh {
+  const parts: THREE.BufferGeometry[] = [
+    shade(part(cyl(0.34, 0.3, 0.8, 14), '#a8743f', -0.28, 0.4, -0.1), 0.65),
+    part(cyl(0.35, 0.35, 0.05, 14), '#6a4a2a', -0.28, 0.62, -0.1),
+    part(cyl(0.35, 0.35, 0.05, 14), '#6a4a2a', -0.28, 0.2, -0.1),
+    part(cyl(0.3, 0.3, 0.04, 14), '#8a5a32', -0.28, 0.81, -0.1),
+    shade(part(box(0.55, 0.9, 0.5), '#c98f5a', 0.35, 0.45, 0.1), 0.65),
+  ];
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    parts.push(part(cyl(0.08, 0.08, 0.18, 10), '#7fa83a', 0.22 + j * 0.25, 0.25 + i * 0.4, 0.37));
+    parts.push(part(cyl(0.085, 0.085, 0.04, 10), '#f2c94a', 0.22 + j * 0.25, 0.36 + i * 0.4, 0.37));
+  }
+  return mesh(parts, [part(sph(0.07, 8, 6), '#c8ff7a', -0.28, 0.92, -0.1, { glow: 1.4 })]);
+}
+
+/** Jam kitchen: little stove with a big copper pot of bubbling berries. */
+export function jamKitchen(): THREE.Mesh {
+  return mesh([
+    shade(part(box(1.2, 0.7, 1.05), '#ffffff', 0, 0.35, 0), 0.6),
+    part(box(1.24, 0.06, 1.1), '#e8304a', 0, 0.72, 0),
+    part(cyl(0.34, 0.3, 0.38, 16), '#c8783a', 0, 0.94, -0.05),
+    part(cyl(0.31, 0.31, 0.03, 16), '#c8283e', 0, 1.12, -0.05),
+    part(cyl(0.025, 0.025, 0.5, 4), '#8a5a2a', 0.2, 1.25, 0.05, { rz: -0.5 }),
+    part(box(0.36, 0.3, 0.03), '#3a2320', 0, 0.33, 0.53),
+    part(box(0.2, 0.1, 0.03), '#ff9ab0', -0.4, 0.55, 0.53), part(box(0.2, 0.1, 0.03), '#ff9ab0', 0.4, 0.55, 0.53),
+  ], [part(box(0.3, 0.2, 0.02), '#ff7a3a', 0, 0.33, 0.55, { glow: 2.2 })]);
+}
+
+/** Salad bar: a counter with bowls of greens, tomatoes and cucumbers under an awning. */
+export function saladBar(): THREE.Mesh {
+  const parts: THREE.BufferGeometry[] = [
+    shade(part(box(1.25, 0.75, 1.0), '#7fc05a', 0, 0.375, 0), 0.6),
+    part(box(1.3, 0.06, 1.05), '#ffffff', 0, 0.78, 0),
+    part(cyl(0.025, 0.025, 0.9, 4), '#ffffff', -0.58, 1.2, -0.45), part(cyl(0.025, 0.025, 0.9, 4), '#ffffff', 0.58, 1.2, -0.45),
+  ];
+  for (let i = 0; i < 4; i++) parts.push(part(box(0.33, 0.05, 0.7), i % 2 ? '#ffffff' : '#2fb37a', -0.49 + i * 0.33, 1.62, -0.2, { rx: 0.35 }));
+  ['#8fd06a', '#e8453c', '#4fa83a'].forEach((c, i) => {
+    parts.push(part(cyl(0.15, 0.1, 0.08, 12), '#ffffff', -0.38 + i * 0.38, 0.85, 0.1));
+    parts.push(part(sph(0.12, 10, 6), c, -0.38 + i * 0.38, 0.88, 0.1, { sy: 0.4 }));
+  });
+  return mesh(parts, [part(box(0.9, 0.05, 0.03), '#d8ffb0', 0, 0.6, 0.51, { glow: 1.6 })]);
 }
 
 /** Wooden smokehouse with a tin chimney; smoke puffs come from the renderer. */

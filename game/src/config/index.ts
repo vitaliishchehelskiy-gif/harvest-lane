@@ -3,10 +3,12 @@ import layoutJson from './layout.json';
 
 export type ItemId =
   | 'tomato' | 'corn' | 'egg' | 'milk' | 'truffle' | 'juice' | 'cheese' | 'pie'
-  | 'honey' | 'apple' | 'cider' | 'icecream' | 'wheat' | 'flour' | 'bread' | 'pumpkin' | 'gingerbread' | 'fish' | 'smoked';
+  | 'honey' | 'apple' | 'cider' | 'icecream' | 'wheat' | 'flour' | 'bread' | 'pumpkin' | 'gingerbread' | 'fish' | 'smoked'
+  | 'carrot' | 'potato' | 'cucumber' | 'strawberry' | 'cabbage' | 'chips' | 'pickles' | 'jam' | 'salad';
 export type Category = 'veg' | 'dairy' | 'food' | 'sea';
-export type ProducerType = 'plot_tomato' | 'plot_corn' | 'coop' | 'cow' | 'pig' | 'apiary' | 'orchard' | 'field' | 'patch' | 'pier';
-export type MachineType = 'blender' | 'cheese' | 'oven' | 'press' | 'creamery' | 'mill' | 'bakery' | 'gingerhouse' | 'smokehouse';
+export type ProducerType = 'plot_tomato' | 'plot_corn' | 'coop' | 'cow' | 'pig' | 'apiary' | 'orchard' | 'field' | 'patch' | 'pier'
+  | 'plot_carrot' | 'plot_potato' | 'plot_cucumber' | 'plot_strawberry' | 'plot_cabbage';
+export type MachineType = 'blender' | 'cheese' | 'oven' | 'press' | 'creamery' | 'mill' | 'bakery' | 'gingerhouse' | 'smokehouse' | 'fryer' | 'pickler' | 'jamkitchen' | 'saladbar';
 export type Role = 'farmer' | 'seller' | 'cashier' | 'operator';
 export type EntityKind = 'producer' | 'stall' | 'machine' | 'register' | 'pet' | 'board';
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';

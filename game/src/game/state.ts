@@ -152,6 +152,8 @@ const MIGRATIONS: Record<number, (s: any) => any> = { // eslint-disable-line @ty
   },
   // v6 added new zones (the dog, the notice board, new chains) in the middle of the list.
   5: (s) => ({ ...s, v: 6, zoneIndex: zoneIndexFor(s) }),
+  // v7: new garden zones were slotted into the middle of the ladder.
+  6: (s) => ({ ...s, v: 7, zoneIndex: zoneIndexFor(s) }),
 };
 
 /** Position in the zone list: the first zone whose buildings or helper the save does not have yet. */

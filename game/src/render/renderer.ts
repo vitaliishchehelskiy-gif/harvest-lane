@@ -25,6 +25,7 @@ const ROLE_LOOK: Record<Role, { hat: M.HatType; top: string; apron?: string }> =
 const LAMPS: Vec2[] = [
   { x: -14.0, z: -1.6 }, { x: 14.3, z: -2.4 }, { x: -3.5, z: -1.4 }, { x: 2.6, z: -1.4 },
   { x: -1.4, z: 5.4 }, { x: 2.2, z: 9.6 }, { x: -2.6, z: 13.4 },
+  { x: -15.4, z: 7.6 }, { x: -24.2, z: 3.0 }, { x: -20.6, z: -1.6 },
 ];
 const POND = { x: 4.6, z: 14.4, rx: 1.7, rz: 1.1 };
 /** Static props: [kind, x, z, rotation]. */
@@ -34,8 +35,8 @@ const PROPS: [string, number, number, number][] = [
   ['haystack', 10.6, 11.9, 0], ['haystack', 11.2, 9.2, 0.6], ['haystack', -9.3, 13.4, 0],
   ['barrel', -3.6, 19.4, 0], ['crate', 3.2, 19.6, 0.3], ['barrel', 3.8, 20.3, 0],
 ];
-const PLANTERS: [number, number, number][] = [[-11.6, -1.5, 2.2], [-8.4, -1.5, 2.2], [-5.6, -1.5, 1.6], [4.8, -1.5, 2.0], [7.8, -1.5, 2.2], [10.8, -1.5, 2.2]];
-const BUNTING_POLES = [-13.6, -9.5, -3.5, 2.5, 8.6, 12.8];
+const PLANTERS: [number, number, number][] = [[-25.6, -1.5, 2.2], [-17.4, -1.5, 2.2], [-11.6, -1.5, 2.2], [-8.4, -1.5, 2.2], [-5.6, -1.5, 1.6], [4.8, -1.5, 2.0], [7.8, -1.5, 2.2], [10.8, -1.5, 2.2]];
+const BUNTING_POLES = [-27.6, -20.6, -13.6, -9.5, -3.5, 2.5, 8.6, 12.8];
 /** Butterflies drift around an anchor (flower beds, the pond) on looping paths. */
 const BUTTERFLIES = [
   { x: -8.4, z: -1.2, c: '#ffd23f' }, { x: 7.8, z: -1.2, c: '#ff8fc7' }, { x: 4.6, z: 13.2, c: '#9fd8ff' },
@@ -50,7 +51,18 @@ const PATHS: Vec2[][] = [
   [{ x: 0.0, z: 11.6 }, { x: 6.0, z: 10.4 }],
   [{ x: -0.3, z: 15.0 }, { x: -0.2, z: 18.0 }, { x: 0.0, z: 20.2 }],
   [{ x: -0.2, z: 18.0 }, { x: -4.2, z: 19.6 }],
+  // The vegetable garden in the west.
+  [{ x: -9.5, z: 5.6 }, { x: -14.6, z: 6.4 }, { x: -19.9, z: 7.0 }, { x: -26.0, z: 7.0 }],
+  [{ x: -14.6, z: 6.4 }, { x: -15.4, z: 3.2 }, { x: -19.9, z: 3.2 }, { x: -24.6, z: 3.2 }],
+  [{ x: -19.9, z: 3.2 }, { x: -19.9, z: 7.0 }],
 ];
+/** Which crop model grows on each bed. */
+const PLANT_KIND: Record<string, M.PlantKind | undefined> = {
+  plot_tomato: 'tomato', plot_corn: 'corn', field: 'wheat', patch: 'pumpkin',
+  plot_carrot: 'carrot', plot_potato: 'potato', plot_cucumber: 'cucumber', plot_strawberry: 'strawberry', plot_cabbage: 'cabbage',
+};
+/** Height of ripe goods above the bed: low for roots and berries, up on the vine for the rest. */
+const RIPE_Y: Record<string, number> = { plot_corn: 0.64, patch: 0.2, plot_carrot: 0.3, plot_potato: 0.42, plot_strawberry: 0.3, plot_cabbage: 0.24, plot_cucumber: 0.5 };
 const MACHINE_GLOW: Record<string, { x: number; y: number; z: number; c: string; size: number }> = {
   blender: { x: 0, y: 1.35, z: 0, c: '#ff7a5a', size: 1.5 },
   cheese: { x: 0, y: 1.25, z: 0, c: '#ffd65c', size: 1.5 },
@@ -61,6 +73,10 @@ const MACHINE_GLOW: Record<string, { x: number; y: number; z: number; c: string;
   bakery: { x: 0, y: 0.45, z: 0.65, c: '#ff9a3a', size: 1.9 },
   gingerhouse: { x: 0, y: 0.5, z: 0.55, c: '#ffcf6a', size: 1.6 },
   smokehouse: { x: 0, y: 0.1, z: 0.6, c: '#ff7a2a', size: 1.5 },
+  fryer: { x: 0, y: 0.95, z: -0.1, c: '#ffcf4a', size: 1.4 },
+  pickler: { x: -0.28, y: 0.95, z: -0.1, c: '#c8ff7a', size: 1.2 },
+  jamkitchen: { x: 0, y: 0.35, z: 0.6, c: '#ff7a3a', size: 1.6 },
+  saladbar: { x: 0, y: 0.6, z: 0.55, c: '#d8ffb0', size: 1.3 },
 };
 /** Grass tint, emissive wash, foliage tint, sky and fog for each season. */
 const SEASON_LOOK: Record<Season, { grass: string; wash: string; leaf: [number, number, number]; sky: string; fog: string }> = {
@@ -274,8 +290,8 @@ export class Renderer {
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const bnd = LAYOUT.bounds;
     const spots: { x: number; z: number }[] = [];
-    for (let i = 0; i < 300 && spots.length < 54; i++) {
-      const x = -30 + rnd() * 60, z = -26 + rnd() * 56;
+    for (let i = 0; i < 400 && spots.length < 64; i++) {
+      const x = -38 + rnd() * 68, z = -26 + rnd() * 56;
       const inside = x > bnd.minX - 0.8 && x < bnd.maxX + 0.8 && z > bnd.minZ - 0.8 && z < LAYOUT.northMaxZ + 0.8
         || Math.hypot((x - LAYOUT.lake.x) / (LAYOUT.lake.rx + 1.2), (z - LAYOUT.lake.z) / (LAYOUT.lake.rz + 1.2)) < 1;
       if (!inside && spots.every((s) => Math.hypot(s.x - x, s.z - z) > 1.6)) spots.push({ x, z });
@@ -297,7 +313,7 @@ export class Renderer {
     addInstanced(M.roundTree(), trees.filter((_, i) => i % 3 === 0), true, true);
     const scatter = (n: number) => Array.from({ length: n }, () => {
       let x = 0, z = 0;
-      do { x = -20 + rnd() * 40; z = -16 + rnd() * 36; } while (Math.abs(x - f.x) < f.w / 2 + 0.6 && Math.abs(z - f.z) < f.d / 2 + 0.6);
+      do { x = -29 + rnd() * 49; z = -16 + rnd() * 36; } while (Math.abs(x - f.x) < f.w / 2 + 0.6 && Math.abs(z - f.z) < f.d / 2 + 0.6);
       return { x, z, s: 0.8 + rnd() * 0.5, r: rnd() * 6 };
     });
     addInstanced(M.bush(), scatter(26).filter((p) => !this.nearEntity(p.x, p.z)), true, true);
@@ -306,8 +322,8 @@ export class Renderer {
 
     // Grass tufts everywhere except on buildings, the market floor and the path.
     const tufts: { x: number; z: number; s: number; r: number }[] = [];
-    for (let i = 0; i < 900 && tufts.length < 420; i++) {
-      const x = -22 + rnd() * 44, z = -16 + rnd() * 38;
+    for (let i = 0; i < 1100 && tufts.length < 520; i++) {
+      const x = -30 + rnd() * 52, z = -16 + rnd() * 38;
       const onFloor = Math.abs(x - f.x) < f.w / 2 + 0.4 && Math.abs(z - f.z) < f.d / 2 + 0.4;
       if (onFloor || this.nearEntity(x, z, 0.3) || this.nearPath(x, z, 0.7)) continue;
       tufts.push({ x, z, s: 0.7 + rnd() * 0.7, r: rnd() * 6 });
@@ -498,17 +514,17 @@ export class Renderer {
         ['#ffd23f', '#7fc8ff', '#ff9ab0'].forEach((col, i) => { const h = M.beehive(col); h.position.set(-0.75 + i * 0.75, 0, -0.3 + (i % 2) * 0.2); h.rotation.y = (i - 1) * 0.15; g.add(h); });
       } else if (id === 'pier') {
         const d = M.dock(); d.position.set(0, 0, 0.2); g.add(d);
-      } else if (id === 'plot_tomato' || id === 'plot_corn' || id === 'field' || id === 'patch') {
+      } else if (PLANT_KIND[id]) {
         g.add(M.plotBase(e.w, e.d));
         const list: THREE.Mesh[] = [];
-        const kind = id === 'plot_corn' ? 'corn' : id === 'field' ? 'wheat' : id === 'patch' ? 'pumpkin' : 'tomato';
+        const kind = PLANT_KIND[id]!;
         for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
           const p = M.plant(kind, i * 2 + j + 1);
           p.position.set(-e.w / 2 + 0.5 + i * ((e.w - 1) / 2), 0.2, -0.35 + j * 0.7);
           g.add(p);
           list.push(p);
         }
-        this.plants.set(id, list);
+        this.plants.set(id as ProducerType, list);
       } else if (id === 'coop' || id === 'cow' || id === 'pig') {
         const floorColor = id === 'coop' ? '#ecd08a' : id === 'pig' ? '#8a6446' : '#d9bd85';
         const fl = M.mesh([M.part(new THREE.BoxGeometry(e.w - 0.1, 0.05, e.d - 0.1), floorColor, 0, 0.03, 0)]);
@@ -536,6 +552,7 @@ export class Renderer {
         const make: Record<string, () => THREE.Mesh> = {
           blender: M.blender, cheese: M.cheeseVat, oven: M.oven, press: M.press, creamery: M.creamery,
           mill: M.mill, bakery: M.bakery, gingerhouse: M.gingerHouse, smokehouse: M.smokehouse,
+          fryer: M.fryer, pickler: M.pickler, jamkitchen: M.jamKitchen, saladbar: M.saladBar,
         };
         const mk = (make[id] ?? M.oven)();
         if (id === 'mill') this.millSails = mk.children.find((ch) => ch.userData.sails) ?? null;
@@ -911,7 +928,7 @@ export class Renderer {
           const pm = plants[tree ? i % plants.length : (i * 2) % plants.length];
           const sc = this.bornScale(p.id, p.stock, i, time);
           if (tree) this.addItem(p.def.product, r.x + pm.position.x + 0.25, 0.95, r.z + pm.position.z + 0.3, 1.1 * sc);
-          else this.addItem(p.def.product, r.x + pm.position.x, p.id === 'plot_corn' ? 0.64 : p.id === 'patch' ? 0.2 : 0.62, r.z + pm.position.z + 0.15, (p.id === 'patch' ? 1.5 : 1.15) * sc);
+          else this.addItem(p.def.product, r.x + pm.position.x, RIPE_Y[p.id] ?? 0.62, r.z + pm.position.z + 0.15, (p.id === 'patch' || p.id === 'plot_cabbage' ? 1.4 : 1.15) * sc);
         }
         // Out of season: the plants wilt down.
         if (w.growMult(p) <= 0) plants.forEach((m) => m.scale.setScalar(0.45));

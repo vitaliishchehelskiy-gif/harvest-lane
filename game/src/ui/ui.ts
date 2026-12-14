@@ -655,6 +655,7 @@ function coinHtml() { return '<span class="coin"></span>'; }
 const ITEM_AV: Record<string, string> = {
   tomato: '🍅', corn: '🌽', egg: '🐔', milk: '🐄', truffle: '🐷', juice: '🧃', cheese: '🧀', pie: '🥧',
   honey: '🐝', apple: '🍎', cider: '🍾', icecream: '🍦', wheat: '🌾', flour: '🌾', bread: '🍞', pumpkin: '🎃', gingerbread: '🍪', fish: '🎣', smoked: '🔥',
+  carrot: '🥕', potato: '🥔', chips: '🍟', cucumber: '🥒', pickles: '🫙', strawberry: '🍓', jam: '🍓', cabbage: '🥬', salad: '🥗',
 };
 const STALL_AV: Record<string, string> = { veg: '🥕', dairy: '🥛', food: '🍽️', sea: '🐟' };
 
