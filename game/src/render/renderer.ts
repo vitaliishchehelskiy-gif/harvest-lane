@@ -656,7 +656,7 @@ export class Renderer {
     this.post.setSize(w, h, this.gl.getPixelRatio());
     const aspect = w / h;
     // Landscape shows the whole lane; portrait keeps objects large enough for thumbs.
-    this.viewSize = aspect >= 1 ? Math.max(11.5, 14.5 / Math.min(aspect, 1.9) * 1.1) : Math.min(21, 9.8 / aspect);
+    this.viewSize = aspect >= 1 ? Math.max(11.5, 14.5 / Math.min(aspect, 1.9) * 1.1) : Math.min(16.5, 8.6 / aspect);
     const vs = this.viewSize;
     this.camera.left = (-vs * aspect) / 2;
     this.camera.right = (vs * aspect) / 2;

@@ -101,8 +101,10 @@ export class Input {
     const d = Math.hypot(dx, dy);
     if (d > this.radius) { dx = (dx / d) * this.radius; dy = (dy / d) * this.radius; }
     this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    const m = Math.min(1, d / this.radius);
-    this.stickVec = d < 6 ? { x: 0, y: 0 } : { x: (dx / Math.max(d, 1e-3)) * Math.max(m, 0.35), y: (dy / Math.max(d, 1e-3)) * Math.max(m, 0.35) };
+    // Full speed at ~half the radius: short thumb swipes on phones should not crawl.
+    const m = Math.min(1, d / (this.radius * 0.5));
+    const k = Math.max(m, 0.6);
+    this.stickVec = d < 6 ? { x: 0, y: 0 } : { x: (dx / Math.max(d, 1e-3)) * k, y: (dy / Math.max(d, 1e-3)) * k };
   }
 
   private onMove = (e: PointerEvent) => {
