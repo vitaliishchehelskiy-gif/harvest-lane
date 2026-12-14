@@ -9,7 +9,7 @@ export const ICON: Record<ItemId, string> = {
   tomato: '🍅', corn: '🌽', egg: '🥚', milk: '🥛', truffle: '🍄', juice: '🧃', cheese: '🧀', pie: '🥧',
   honey: '🍯', apple: '🍎', cider: '🍾', icecream: '🍦', wheat: '🌾', flour: '🥡', bread: '🍞',
   pumpkin: '🎃', gingerbread: '🍪', fish: '🐟', smoked: '🍢',
-  carrot: '🥕', potato: '🥔', chips: '🍟', cucumber: '🥒', pickles: '🫙', strawberry: '🍓', jam: '🥫', cabbage: '🥬', salad: '🥗',
+  carrot: '🥕', potato: '🥔', chips: '🍟', cucumber: '🥒', pickles: '🫙', strawberry: '🍓', jam: '🥫', cabbage: '🥬', salad: '🥗', burger: '🍔',
 };
 
 interface Floater { el: HTMLDivElement; x: number; y: number; z: number; life: number }
@@ -87,8 +87,8 @@ export class Overlay {
         const got = tk.got[i] ?? 0, need = tk.order[i]!;
         return `<span class="row${got >= need ? ' ok' : ''}"><span class="ic">${ICON[i]}</span>${got}/${need}</span>`;
       }).join('');
-      const timer = tk.state === 'waiting' ? `<i class="pat" style="width:${Math.max(0, (tk.timeLeft / BALANCE.truck.waitTime) * 100).toFixed(0)}%"></i>` : '';
-      this.bubble('truck', 'truck', `<small>🚚 ${t('ui.truck')}</small>${rows}${timer}`, tk.x, 2.4, tk.z);
+      const timer = tk.state === 'waiting' ? `<i class="pat" style="width:${Math.max(0, (tk.timeLeft / tk.waitTime) * 100).toFixed(0)}%"></i>` : '';
+      this.bubble('truck', 'truck', `<small>${tk.courier ? `🚲 ${t('ui.courier')}` : `🚚 ${t('ui.truck')}`}</small>${rows}${timer}`, tk.x, 2.4, tk.z);
     }
     // A pest on a plot: a countdown until the crop is lost.
     const pe = w.pest;

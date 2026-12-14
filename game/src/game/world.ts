@@ -8,6 +8,7 @@ import { SaveState } from './state';
 import { updateCustomers } from './customers';
 import { updateHelpers } from './helpers';
 import { ensureQuest, questProgress } from './quests';
+import { contestProgress, updateBazaar, updateContest } from './features';
 import { Truck, updateTruck } from './truck';
 
 export type GameEvent =
@@ -27,9 +28,15 @@ export type GameEvent =
   | { type: 'drop'; target: 'stall' | 'machine' | 'truck' | 'board'; actor: Actor; n: number }
   | { type: 'trash'; item: ItemId; x: number; z: number }
   | { type: 'hungry'; producer: ProducerType }
-  | { type: 'truckArrive' }
-  | { type: 'truckDone'; amount: number; x: number; z: number }
-  | { type: 'truckLeft'; x: number; z: number }
+  | { type: 'truckArrive'; courier: boolean }
+  | { type: 'truckDone'; amount: number; x: number; z: number; courier: boolean; crystals: number }
+  | { type: 'truckLeft'; x: number; z: number; courier: boolean }
+  | { type: 'bazaar'; cat: import('../config').Category }
+  | { type: 'contestStart'; item: ItemId; goal: number }
+  | { type: 'contestWin'; item: ItemId; crystals: number }
+  | { type: 'contestLost'; item: ItemId }
+  | { type: 'card'; id: string; icon: string; x: number; z: number; crystals: number }
+  | { type: 'look' }
   | { type: 'golden'; item: ItemId; amount: number; x: number; z: number; actor: Actor }
   | { type: 'goldenGrown'; producer: ProducerType }
   | { type: 'weather'; weather: Weather }
@@ -74,6 +81,13 @@ export class World {
   pestT: number = BALANCE.pests.minInterval * 0.6;
   pet: Pet | null = null;
   boardT = 2;
+  bazaarT: number = BALANCE.bazaar.firstDelay;
+  contestT: number = BALANCE.contest.firstDelay;
+  /** Wholesale visits so far; every few is a bike courier. */
+  truckVisits = 0;
+  /** Coins earned per second over the last 30 s, for the HUD. */
+  private earnBuckets: number[] = new Array(30).fill(0);
+  private earnSec = 0;
   /** Achievements already announced this session. */
   announced = new Set<string>();
   input = { x: 0, z: 0 };
@@ -127,14 +141,19 @@ export class World {
   get flowMult() { return this.weather === 'sun' ? BALANCE.weather.sunFlow : 1; }
   /** Growth speed: rain helps crops; seasonal crops grow only in their season. */
   growMult(p: Producer): number {
-    if (p.def.season && p.def.season !== this.season) return 0;
-    if (p.def.plant && this.weather === 'rain' && !isSnow(this)) return BALANCE.weather.rainGrow;
-    return 1;
+    const gh = this.isUnlocked('greenhouse');
+    let m = 1;
+    // The greenhouse keeps seasonal crops going year-round, only slower.
+    if (p.def.season && p.def.season !== this.season) { if (!gh || !p.def.plant) return 0; m = BALANCE.greenhouse.offSeason; }
+    if (p.def.plant && this.weather === 'rain' && !isSnow(this)) m *= BALANCE.weather.rainGrow;
+    if (p.def.plant && gh) m *= BALANCE.greenhouse.growMult;
+    if (this.isUnlocked('apiary') && BALANCE.bees.pollinates.includes(p.id)) m *= BALANCE.bees.mult;
+    return m;
   }
   machineActive(m: Machine): boolean { return !m.def.season || m.def.season === this.season; }
   /** Seasonal goods are wanted only in season, or while some are still on the shelf. */
   inSeason(item: ItemId): boolean {
-    for (const p of this.producers.values()) if (p.def.product === item && p.def.season) return p.def.season === this.season;
+    for (const p of this.producers.values()) if (p.def.product === item && p.def.season) return p.def.season === this.season || (p.def.plant === true && this.isUnlocked('greenhouse'));
     for (const m of this.machines.values()) if (m.def.output === item && m.def.season) return m.def.season === this.season;
     return true;
   }
@@ -196,6 +215,10 @@ export class World {
     updatePests(this, dt);
     updatePet(this, dt);
     updateBoard(this, dt);
+    updateBazaar(this, dt);
+    updateContest(this, dt);
+    this.earnSec += dt;
+    if (this.earnSec >= 1) { this.earnSec -= 1; this.earnBuckets.unshift(0); this.earnBuckets.length = 30; }
     ensureQuest(this);
     checkAchievements(this);
   }
@@ -222,6 +245,8 @@ export class World {
   private updateMachines(dt: number) {
     for (const m of this.machines.values()) {
       if (!this.isUnlocked(m.id)) continue;
+      m.inCap = eco.machineInputCap(this.s, m.id);
+      m.outCap = eco.machineOutputCap(this.s, m.id);
       m.working = m.canWork() && this.machineActive(m);
       if (!m.working) { m.t = 0; continue; }
       m.t += dt;
@@ -283,6 +308,13 @@ export class World {
   addMoney(n: number) {
     this.s.money += n;
     this.s.totalEarned += n;
+    this.earnBuckets[0] += n;
+  }
+
+  /** Real income over the last 30 seconds. */
+  get incomeRate(): number {
+    const secs = Math.min(30, Math.max(5, this.time));
+    return this.earnBuckets.reduce((a, b) => a + b, 0) / secs;
   }
 
   /**
@@ -386,6 +418,7 @@ export class World {
           const amount = Math.round(eco.itemPrice(this.s, p.def.product) * BALANCE.golden.mult * this.incomeMult);
           this.addMoney(amount);
           this.bumpStat('golden');
+          contestProgress(this, p.def.product);
           this.events.push({ type: 'golden', item: p.def.product, amount, x: p.rect.x, z: p.rect.z, actor: a });
           return;
         }
@@ -396,6 +429,7 @@ export class World {
         a.transferT = 0;
         this.fly(p.def.product, p.rect, 0.6, a, 1.0 + a.stack.length * 0.22);
         this.events.push({ type: 'collect', item: p.def.product, x: a.x, z: a.z, stack: a.stack.length, actor: a });
+        contestProgress(this, p.def.product);
         if (a === this.player) {
           this.bumpStat('collect');
           questProgress(this, 'harvest', 1, p.def.product);

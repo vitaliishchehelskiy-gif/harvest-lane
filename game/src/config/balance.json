@@ -29,7 +29,8 @@
     "strawberry":  { "price": 30,  "category": "veg",  "color": "#e8304a" },
     "jam":         { "price": 76,  "category": "food", "color": "#c8283e" },
     "cabbage":     { "price": 40,  "category": "veg",  "color": "#9fd86a" },
-    "salad":       { "price": 140, "category": "food", "color": "#6cc04a" }
+    "salad":       { "price": 140, "category": "food", "color": "#6cc04a" },
+    "burger":      { "price": 330, "category": "food", "color": "#d98a3a" }
   },
   "producers": {
     "plot_tomato": { "product": "tomato",  "cycle": 6,  "cap": 3, "plant": true },
@@ -61,7 +62,8 @@
     "fryer":       { "inputs": { "potato": 2 },             "output": "chips",       "cycle": 6,  "inputCap": 8, "outputCap": 6 },
     "pickler":     { "inputs": { "cucumber": 2 },           "output": "pickles",     "cycle": 8,  "inputCap": 6, "outputCap": 6 },
     "jamkitchen":  { "inputs": { "strawberry": 2 },         "output": "jam",         "cycle": 9,  "inputCap": 6, "outputCap": 6 },
-    "saladbar":    { "inputs": { "tomato": 1, "cucumber": 1, "cabbage": 1 }, "output": "salad", "cycle": 10, "inputCap": 3, "outputCap": 6 }
+    "saladbar":    { "inputs": { "tomato": 1, "cucumber": 1, "cabbage": 1 }, "output": "salad", "cycle": 10, "inputCap": 3, "outputCap": 6 },
+    "grill":       { "inputs": { "bread": 1, "cheese": 1, "salad": 1 }, "output": "burger", "cycle": 12, "inputCap": 3, "outputCap": 6 }
   },
   "stalls": { "slots": 6, "customerSlots": 2 },
   "player": { "speed": 4.2, "stack": 3, "transferInterval": 0.11, "pickupRadius": 0.95 },
@@ -115,6 +117,7 @@
       "helperStack": 55,
       "production": 40,
       "machineSpeed": 120,
+      "machineCap": 150,
       "price": 60,
       "flow": 80,
       "offline": 250
@@ -161,6 +164,7 @@
     { "id": "shelf_pickles", "cost": 12700, "unlocks": ["shelf_pickles"] },
     { "id": "creamery",          "cost": 13000, "unlocks": ["creamery"] },
     { "id": "shelf_icecream",    "cost": 14500, "unlocks": ["shelf_icecream"] },
+    { "id": "greenhouse",        "cost": 15200, "unlocks": ["greenhouse"] },
     { "id": "field",             "cost": 16000, "unlocks": ["field"] },
     { "id": "mill",              "cost": 17500, "unlocks": ["mill"] },
     { "id": "bakery",            "cost": 19000, "unlocks": ["bakery"] },
@@ -179,8 +183,10 @@
     { "id": "shelf_fish",        "cost": 37000, "unlocks": ["shelf_fish"] },
     { "id": "smokehouse",        "cost": 41000, "unlocks": ["smokehouse"] },
     { "id": "shelf_smoked",      "cost": 45000, "unlocks": ["shelf_smoked"] },
-    { "id": "saladbar", "cost": 49000, "unlocks": ["saladbar"] },
-    { "id": "shelf_salad", "cost": 53000, "unlocks": ["shelf_salad"] }
+    { "id": "saladbar",          "cost": 48000, "unlocks": ["saladbar"] },
+    { "id": "shelf_salad",       "cost": 52000, "unlocks": ["shelf_salad"] },
+    { "id": "grill",             "cost": 58000, "unlocks": ["grill"] },
+    { "id": "shelf_burger",      "cost": 64000, "unlocks": ["shelf_burger"] }
   ],
   "startUnlocked": ["register"],
   "startMoney": 25,
@@ -214,13 +220,34 @@
     { "id": "golden_20",    "stat": "golden",      "goal": 20,   "crystals": 5,  "icon": "🌟" },
     { "id": "gourmet_10",   "stat": "gourmet",     "goal": 10,   "crystals": 3,  "icon": "🎩" },
     { "id": "sold_5000",    "stat": "sold",        "goal": 5000, "crystals": 6,  "icon": "🛒" },
+    { "id": "burger_50",    "stat": "sold_burger", "goal": 50,   "crystals": 5,  "icon": "🍔" },
+    { "id": "contest_5",    "stat": "contests",    "goal": 5,    "crystals": 4,  "icon": "🏆" },
+    { "id": "courier_10",   "stat": "courier",     "goal": 10,   "crystals": 3,  "icon": "🚲" },
     { "id": "salad_100",   "stat": "sold_salad",  "goal": 100,  "crystals": 4,  "icon": "🥗" },
     { "id": "fish_200",     "stat": "sold_fish",   "goal": 200,  "crystals": 4,  "icon": "🐟" },
-    { "id": "all_zones",    "stat": "zones",       "goal": 60,   "crystals": 10, "icon": "🏡" },
+    { "id": "all_zones",    "stat": "zones",       "goal": 63,   "crystals": 10, "icon": "🏡" },
     { "id": "prestige_1",   "stat": "prestige",    "goal": 1,    "crystals": 5,  "icon": "🚜" }
   ],
   "offline": { "rate": 0.5, "baseLimitMinutes": 120, "minSeconds": 60 },
-  "daily": { "rewards": [50, 100, 200, 350, 500, 800, 1500] },
+  "daily": { "rewards": [50, 100, 200, 350, 500, 800, 1500], "crystals": [0, 0, 1, 0, 0, 1, 3] },
+  "greenhouse": { "growMult": 1.2, "offSeason": 0.6 },
+  "bees": { "pollinates": ["plot_tomato", "plot_strawberry", "plot_cucumber", "orchard"], "mult": 1.25 },
+  "courier": { "firstAfterZone": 14, "every": 2, "bonus": 2.4, "waitTime": 120, "minKinds": 3, "maxKinds": 4, "maxQty": 2, "crystals": 1 },
+  "bazaar": { "fromZone": 10, "firstDelay": 150, "minInterval": 240, "maxInterval": 360, "duration": 60, "mult": 2 },
+  "contest": { "fromZone": 12, "firstDelay": 200, "interval": 420, "duration": 180, "goalMin": 12, "goalPerZone": 0.25, "goalMax": 30, "crystals": 3 },
+  "cards": {
+    "chance": 0.03, "specialChance": 0.5, "setCrystals": 10,
+    "set": [
+      { "id": "tourist", "icon": "📸" }, { "id": "chef", "icon": "👨‍🍳" }, { "id": "fisher", "icon": "🎣" }, { "id": "artist", "icon": "🎨" },
+      { "id": "knight", "icon": "🛡️" }, { "id": "astronaut", "icon": "🧑‍🚀" }, { "id": "wizard", "icon": "🧙" }, { "id": "detective", "icon": "🕵️" },
+      { "id": "pirate", "icon": "🏴‍☠️" }, { "id": "king", "icon": "👑" }
+    ]
+  },
+  "cosmetics": {
+    "hat":    { "cap": 0, "straw": 3, "cowboy": 5, "beanie": 3, "crown": 15 },
+    "outfit": { "blue": 0, "red": 3, "green": 3, "purple": 5, "gold": 12 },
+    "dog":    { "brown": 0, "black": 4, "white": 4, "spotted": 6 }
+  },
   "bonuses": {
     "firstOfferAfter": 120,
     "income2x":   { "duration": 120, "cooldown": 180 },
@@ -231,5 +258,5 @@
   },
   "quests": { "firstAfterZone": 4, "rewardShare": 0.3, "minReward": 20 },
   "pacing": { "stuckHintSeconds": 40 },
-  "save": { "autosaveSeconds": 10, "schemaVersion": 7 }
+  "save": { "autosaveSeconds": 10, "schemaVersion": 8 }
 }

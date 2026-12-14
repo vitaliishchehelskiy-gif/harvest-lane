@@ -332,10 +332,85 @@ describe('farm life', () => {
   it('migrates v5 saves to the latest version with the new fields', () => {
     const v5 = { v: 5, money: 666, zoneIndex: 12, unlocked: ['register', 'plot_tomato', 'shelf_tomato'], helpers: [] };
     const s = migrate(v5)!;
-    expect(s.v).toBe(7);
+    expect(s.v).toBe(BALANCE.save.schemaVersion);
+    expect(s.cards).toEqual([]);
+    expect(s.look.hat).toBe("cap");
     expect(s.crystals).toBe(0);
     expect(s.orders).toEqual([]);
     expect(s.fridges).toEqual([]);
     expect(BALANCE.zones[s.zoneIndex]).toBeDefined();
+  });
+});
+
+describe('new farm features', () => {
+  const unlockAll = (w: World) => { for (const z of BALANCE.zones) for (const u of z.unlocks) if (!w.s.unlocked.includes(u)) w.s.unlocked.push(u); w.s.zoneIndex = BALANCE.zones.length; w.s.tutorial = 4; };
+
+  it('market day doubles the price of one category', () => {
+    const s = newState(0);
+    const base = itemPrice(s, 'tomato');
+    s.active.bazaar_veg = 30;
+    expect(itemPrice(s, 'tomato')).toBe(base * BALANCE.bazaar.mult);
+    expect(itemPrice(s, 'egg')).toBe(Math.round(BALANCE.items.egg.price));
+  });
+
+  it('greenhouse grows pumpkins out of season; bees speed up strawberries', () => {
+    const w = new World(newState(0));
+    unlockAll(w);
+    w.season = 'spring';
+    w.weather = 'sun';
+    const patch = w.producers.get('patch')!;
+    expect(w.growMult(patch)).toBeCloseTo(BALANCE.greenhouse.offSeason * BALANCE.greenhouse.growMult, 5);
+    expect(w.growMult(w.producers.get('plot_strawberry')!)).toBeCloseTo(BALANCE.greenhouse.growMult * BALANCE.bees.mult, 5);
+    w.s.unlocked = w.s.unlocked.filter((u) => u !== 'greenhouse');
+    expect(w.growMult(patch)).toBe(0);
+  });
+
+  it('capacity upgrade lets a workshop take more input', () => {
+    const w = new World(newState(0));
+    unlockAll(w);
+    w.s.upgrades['mcap.fryer'] = 2;
+    w.step(1 / 60);
+    const m = w.machines.get('fryer')!;
+    expect(m.inCap).toBe(BALANCE.machines.fryer.inputCap + 4);
+    expect(m.outCap).toBe(BALANCE.machines.fryer.outputCap + 4);
+  });
+
+  it('a harvest contest pays crystals and a cup', () => {
+    const w = new World(newState(0));
+    unlockAll(w);
+    w.s.contest = { item: 'tomato', goal: 2, progress: 1, time: 100 };
+    const p = w.producers.get('plot_tomato')!;
+    p.stock = 3; p.golden = 0;
+    w.player.x = p.rect.x; w.player.z = p.rect.z;
+    for (let i = 0; i < 30 && w.s.contest; i++) w.step(1 / 60);
+    expect(w.s.contest).toBeNull();
+    expect(w.s.trophies).toBe(1);
+    expect(w.s.crystals).toBe(BALANCE.contest.crystals);
+  });
+
+  it('every other visit after the threshold is a courier with a mixed order and a bigger premium', () => {
+    const w = new World(newState(0));
+    unlockAll(w);
+    w.truckT = 0;
+    w.truckVisits = BALANCE.courier.every - 1;
+    w.step(1 / 60);
+    const tk = w.truck!;
+    expect(tk.courier).toBe(true);
+    expect(tk.items.length).toBeGreaterThanOrEqual(2);
+    const plain = tk.items.reduce((n, i) => n + itemPrice(w.s, i) * tk.order[i]!, 0);
+    expect(truckReward(w, tk)).toBe(Math.round(plain * BALANCE.courier.bonus * w.incomeMult));
+  });
+
+  it('wardrobe buys with crystals and wears', async () => {
+    const { useCosmetic } = await import('../src/game/features');
+    const w = new World(newState(0));
+    expect(useCosmetic(w, 'hat', 'crown')).toBe(false);
+    w.s.crystals = 20;
+    expect(useCosmetic(w, 'hat', 'crown')).toBe(true);
+    expect(w.s.crystals).toBe(20 - BALANCE.cosmetics.hat.crown);
+    expect(w.s.look.hat).toBe('crown');
+    expect(useCosmetic(w, 'hat', 'cap')).toBe(true);
+    expect(useCosmetic(w, 'hat', 'crown')).toBe(true);
+    expect(w.s.crystals).toBe(20 - BALANCE.cosmetics.hat.crown);
   });
 });

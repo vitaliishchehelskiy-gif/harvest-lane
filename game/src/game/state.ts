@@ -1,4 +1,4 @@
-import { BALANCE, CrystalUp, DecorId, ItemId, Role } from '../config';
+import { BALANCE, CosmeticSlot, CrystalUp, DecorId, ItemId, Role } from '../config';
 
 export type Quality = 'auto' | 'low' | 'medium' | 'high';
 export type ResolvedQuality = Exclude<Quality, 'auto'>;
@@ -73,7 +73,18 @@ export interface SaveState {
   /** Claimed achievement ids. */
   achievements: string[];
   orders: BoardOrder[];
+  /** Rare visitor cards collected; `cardsPaid` once the full set was rewarded. */
+  cards: string[];
+  cardsPaid: boolean;
+  /** Wardrobe: what is worn and what was bought. */
+  look: Record<CosmeticSlot, string>;
+  owned: string[];
+  contest: Contest | null;
+  /** Harvest contest cups won. */
+  trophies: number;
 }
+
+export interface Contest { item: ItemId; goal: number; progress: number; time: number }
 
 export interface BoardOrder { item: ItemId; qty: number; got: number; time: number; max: number; crystals: number; coins: number }
 
@@ -117,6 +128,12 @@ export function newState(now = Date.now()): SaveState {
     prestige: 0,
     achievements: [],
     orders: [],
+    cards: [],
+    cardsPaid: false,
+    look: { hat: 'cap', outfit: 'blue', dog: 'brown' },
+    owned: [],
+    contest: null,
+    trophies: 0,
   };
 }
 
@@ -154,6 +171,8 @@ const MIGRATIONS: Record<number, (s: any) => any> = { // eslint-disable-line @ty
   5: (s) => ({ ...s, v: 6, zoneIndex: zoneIndexFor(s) }),
   // v7: new garden zones were slotted into the middle of the ladder.
   6: (s) => ({ ...s, v: 7, zoneIndex: zoneIndexFor(s) }),
+  // v8: the greenhouse joined the middle of the ladder, the grill the end.
+  7: (s) => ({ ...s, v: 8, zoneIndex: zoneIndexFor(s) }),
 };
 
 /** Position in the zone list: the first zone whose buildings or helper the save does not have yet. */
@@ -229,5 +248,10 @@ export function prestigeState(s: SaveState, now = Date.now()): SaveState {
     crystalUps: { ...s.crystalUps },
     achievements: [...s.achievements],
     prestige: s.prestige + 1,
+    cards: [...s.cards],
+    cardsPaid: s.cardsPaid,
+    look: { ...s.look },
+    owned: [...s.owned],
+    trophies: s.trophies,
   };
 }

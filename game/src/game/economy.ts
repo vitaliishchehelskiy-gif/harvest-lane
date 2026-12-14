@@ -15,6 +15,7 @@ export const lines = {
   helperStack: (r: Role): UpgradeLine => ({ key: `helper.${r}.stack`, base: 'helperStack', kind: 'stack' }),
   production: (p: ProducerType): UpgradeLine => ({ key: `prod.${p}`, base: 'production', kind: 'production' }),
   machine: (m: MachineType): UpgradeLine => ({ key: `machine.${m}`, base: 'machineSpeed', kind: 'production' }),
+  machineCap: (m: MachineType): UpgradeLine => ({ key: `mcap.${m}`, base: 'machineCap', kind: 'stack' }),
   price: (c: Category): UpgradeLine => ({ key: `price.${c}`, base: 'price', kind: 'price' }),
   flow: { key: 'market.flow', base: 'flow', kind: 'flow' } as UpgradeLine,
   offline: { key: 'offline.limit', base: 'offline', kind: 'offline' } as UpgradeLine,
@@ -42,6 +43,15 @@ export function producerCycle(s: SaveState, p: ProducerType) {
 export function machineCycle(s: SaveState, m: MachineType) {
   return BALANCE.machines[m].cycle * Math.pow(1 - U.productionStep, level(s, `machine.${m}`));
 }
+/** Capacity upgrade: each level adds one more batch of inputs and two output spots. */
+export function machineInputCap(s: SaveState, m: MachineType) {
+  const def = BALANCE.machines[m];
+  const batch = Math.max(...Object.values(def.inputs).map((n) => n ?? 1));
+  return def.inputCap + batch * level(s, `mcap.${m}`);
+}
+export function machineOutputCap(s: SaveState, m: MachineType) { return BALANCE.machines[m].outputCap + 2 * level(s, `mcap.${m}`); }
+/** Market day: the category on sale right now, if any. */
+export function bazaarMult(s: SaveState, c: Category) { return (s.active[`bazaar_${c}`] ?? 0) > 0 ? BALANCE.bazaar.mult : 1; }
 /** A category's price upgrade opens once any of its shelves is built. */
 export function categoryOpen(s: SaveState, c: Category) {
   return (Object.keys(BALANCE.items) as ItemId[]).some((i) => BALANCE.items[i].category === c && s.unlocked.includes(`shelf_${i}`));
@@ -53,7 +63,7 @@ export function hasFridge(s: SaveState, item: ItemId) { return !!s.fridges?.incl
 export function itemPrice(s: SaveState, item: ItemId) {
   const def = BALANCE.items[item];
   const fridge = hasFridge(s, item) ? BALANCE.fridges.priceMult : 1;
-  return Math.round(def.price * priceMult(s, def.category) * fairMult(s) * fridge);
+  return Math.round(def.price * priceMult(s, def.category) * fairMult(s) * fridge * bazaarMult(s, def.category));
 }
 /** Every move to a new farm raises income for good. */
 export function prestigeMult(s: SaveState) { return 1 + BALANCE.prestige.step * (s.prestige ?? 0); }
@@ -101,6 +111,11 @@ export function offlineEarnings(s: SaveState, now: number): { seconds: number; a
   if (!isFinite(elapsed) || elapsed < BALANCE.offline.minSeconds) return { seconds: Math.max(0, elapsed || 0), amount: 0 };
   const seconds = Math.min(elapsed, offlineLimitSec(s));
   return { seconds, amount: Math.floor(seconds * incomePerSec(s) * BALANCE.offline.rate) };
+}
+
+export function dailyCrystals(streakDay: number): number {
+  const r = BALANCE.daily.crystals;
+  return r[Math.min(streakDay, r.length - 1)] ?? 0;
 }
 
 export function dailyReward(streakDay: number): number {

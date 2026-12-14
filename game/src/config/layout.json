@@ -1,8 +1,8 @@
 {
-  "bounds": { "minX": -28.2, "maxX": 15, "minZ": -12, "maxZ": 16.5 },
+  "bounds": { "minX": -30.0, "maxX": 15, "minZ": -12, "maxZ": 16.5 },
   "northMaxZ": 22.4,
   "playerStart": { "x": -1.2, "z": 1.2 },
-  "marketFloor": { "x": -7.0, "z": -6.6, "w": 42.6, "d": 9.2 },
+  "marketFloor": { "x": -7.75, "z": -6.6, "w": 44.1, "d": 9.2 },
   "entities": {
     "plot_tomato": { "kind": "producer", "x": -4.0,  "z": 2.2,  "w": 3.0, "d": 1.6 },
     "plot_corn":   { "kind": "producer", "x": -9.5,  "z": 3.6,  "w": 3.0, "d": 1.6 },
@@ -45,6 +45,7 @@
     "shelf_jam": { "kind": "stall", "item": "jam", "x": -24, "z": -8.7, "w": 1.25, "d": 0.95 },
     "shelf_cabbage": { "kind": "stall", "item": "cabbage", "x": -25.5, "z": -8.7, "w": 1.25, "d": 0.95 },
     "shelf_salad": { "kind": "stall", "item": "salad", "x": -27, "z": -8.7, "w": 1.25, "d": 0.95 },
+    "shelf_burger": { "kind": "stall", "item": "burger", "x": -28.5, "z": -8.7, "w": 1.25, "d": 0.95 },
     "blender":     { "kind": "machine", "x": -7.2,  "z": 0.6,  "w": 1.3, "d": 1.3, "trayX": -7.2,  "trayZ": 2.0 },
     "cheese":      { "kind": "machine", "x": 11.6,  "z": 4.6,  "w": 1.3, "d": 1.3, "trayX": 13.0,  "trayZ": 4.6 },
     "oven":        { "kind": "machine", "x": -12.4, "z": 8.0,  "w": 1.3, "d": 1.3, "trayX": -11.0, "trayZ": 8.0 },
@@ -58,6 +59,8 @@
     "pickler": { "kind": "machine", "x": -17.8, "z": 9, "w": 1.3, "d": 1.3, "trayX": -16.4, "trayZ": 9 },
     "jamkitchen": { "kind": "machine", "x": -22, "z": 9, "w": 1.3, "d": 1.3, "trayX": -20.6, "trayZ": 9 },
     "saladbar": { "kind": "machine", "x": -26.2, "z": 9, "w": 1.3, "d": 1.3, "trayX": -24.8, "trayZ": 9 },
+    "grill": { "kind": "machine", "x": -17.8, "z": 12.8, "w": 1.3, "d": 1.3, "trayX": -16.4, "trayZ": 12.8 },
+    "greenhouse": { "kind": "building", "x": -23.6, "z": 13.0, "w": 3.0, "d": 2.2 },
     "register":    { "kind": "register", "x": 2.6, "z": -4.4, "w": 1.5, "d": 1.0 },
     "pet":         { "kind": "pet",   "x": -2.7, "z": 0.2,  "w": 0.9, "d": 0.8 },
     "board":       { "kind": "board", "x": 5.8,  "z": -0.4, "w": 1.4, "d": 0.5 }
@@ -78,6 +81,7 @@
     "cashier":  { "x": 2.6,  "z": -5.55 },
     "operator": { "x": -9.0, "z": -3.6 }
   },
+  "trophies": { "x": 7.6, "z": -2.0 },
   "trash": { "x": 1.7, "z": 0.3, "w": 0.7, "d": 0.7 },
   "truck": { "x": 12.6, "z": 0.0, "w": 3.2, "d": 1.5, "fromX": 24 },
   "lake": { "x": 1.5, "z": 24.3, "rx": 6.5, "rz": 2.5 },

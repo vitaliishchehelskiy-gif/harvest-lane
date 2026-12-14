@@ -1,6 +1,6 @@
 import type { Settings } from '../game/state';
 
-export type Sfx = 'pop' | 'coin' | 'tick' | 'place' | 'machine' | 'trash' | 'horn' | 'hungry' | 'feed' | 'step' | 'buy' | 'hire' | 'fanfare' | 'sad' | 'click' | 'craft'
+export type Sfx = 'pop' | 'coin' | 'tick' | 'place' | 'machine' | 'trash' | 'horn' | 'hungry' | 'feed' | 'step' | 'buy' | 'hire' | 'fanfare' | 'sad' | 'click' | 'craft' | 'sizzle' | 'bubble' | 'chop' | 'whir' | 'card'
   | 'golden' | 'scare' | 'caw' | 'bark' | 'order' | 'achievement' | 'rain';
 
 const MAX_VOICES = 16;
@@ -178,6 +178,25 @@ export class AudioService {
         break;
       case 'craft':
         this.tone(740, now, 0.1, 'triangle', 0.15, b, 990);
+        break;
+      case 'sizzle':
+        // Frying: a hiss with a little crackle.
+        this.noise(now, 0.35, 0.09, b, 3000, 9000);
+        this.noise(now + 0.05, 0.04, 0.12, b, 1500, 6000);
+        this.noise(now + 0.16, 0.03, 0.1, b, 1500, 6000);
+        break;
+      case 'bubble':
+        [0, 0.07, 0.15].forEach((d, i) => this.tone(300 + i * 90, now + d, 0.07, 'sine', 0.18, b, 600 + i * 120));
+        break;
+      case 'chop':
+        [0, 0.09, 0.18].forEach((d) => { this.noise(now + d, 0.03, 0.18, b, 1200, 5000); this.tone(520, now + d, 0.04, 'triangle', 0.1, b, 300); });
+        break;
+      case 'whir':
+        this.tone(180, now, 0.3, 'sawtooth', 0.05, b, 260);
+        this.noise(now, 0.25, 0.05, b, 600, 2400);
+        break;
+      case 'card':
+        [988, 1318, 1760].forEach((f, i) => this.tone(f, now + i * 0.06, 0.25, 'sine', 0.15, b));
         break;
       case 'golden':
         // Shimmering ascending chime.

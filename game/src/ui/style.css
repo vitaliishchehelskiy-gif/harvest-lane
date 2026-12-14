@@ -307,3 +307,24 @@ html.portrait .goal { max-width: calc(100vw - 230px); min-width: 130px; }
 .card.ach .bar i { display: block; height: 100%; background: #7c5cff; border-radius: 3px; }
 .card.move { background: #e8f6ff; border-color: #9fd2ff; }
 .card.move .danger.off { opacity: .5; pointer-events: none; }
+
+/* ---------- income rate, contest, bazaar, album, wardrobe ---------- */
+.rate { align-self: flex-end; font: 800 13px/1 system-ui, sans-serif; color: #2f6b1f; background: rgba(255,255,255,.85); padding: 4px 9px; border-radius: 10px; box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+.quest.contest { cursor: default; border-left-color: #f2b51d; }
+.quest.contest small { color: #b07a00; }
+.quest.contest .bar { background: #fbefc8; }
+.quest.contest .bar i { background: #f2b51d; }
+.badge.bazaar { background: #ff8a3d; color: #fff; }
+.album-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 4px; }
+.vcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: #eee6d6; opacity: .55; }
+.vcard.on { background: #fff3c4; opacity: 1; box-shadow: 0 2px 0 #e0c060; }
+.vcard span { font-size: 24px; line-height: 1.1; }
+.vcard small { font-size: 10px; text-align: center; }
+.wardrobe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
+.wardrobe > small { width: 100%; font-weight: 700; }
+.look { display: flex; flex-direction: column; align-items: center; min-width: 56px; padding: 5px 6px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.15); cursor: pointer; font: inherit; }
+.look span { font-size: 22px; }
+.look small { font-size: 10px; }
+.look.worn { background: #d9f5c4; box-shadow: 0 0 0 2px #4fa83a; }
+.look.off { opacity: .5; }
+.day .gem { color: #6a4bd8; font-weight: 800; }

@@ -1,4 +1,5 @@
-import { ADS_MODE, BALANCE, CATEGORIES, CRYSTAL_UPS, DECOR_IDS, DEBUG_ECONOMY, ItemId, MACHINE_TYPES, PRODUCER_TYPES, ROLES, Role } from '../config';
+import { ADS_MODE, BALANCE, CATEGORIES, CRYSTAL_UPS, CosmeticSlot, DECOR_IDS, DEBUG_ECONOMY, ItemId, MACHINE_TYPES, PRODUCER_TYPES, ROLES, Role } from '../config';
+import { activeBazaar, cosmeticPrice, ownsCosmetic, useCosmetic } from '../game/features';
 import {
   achievementProgress, achievementsReady, buyCrystalUp, buyDecor, buyFridge, claimAchievement, crystalCost, decorOpen, fridgeAvailable, prestigeReady, seasonLeft,
 } from '../game/extras';
@@ -42,6 +43,9 @@ export class UI {
   private goal!: HTMLDivElement;
   private questEl!: HTMLButtonElement;
   private questHtml = '';
+  private contestEl!: HTMLDivElement;
+  private contestHtml = '';
+  private rateEl!: HTMLDivElement;
   private upBtn!: HTMLButtonElement;
   private bonusBtn!: HTMLButtonElement;
   private bonusTimer!: HTMLSpanElement;
@@ -90,13 +94,17 @@ export class UI {
     this.questEl = h('button', { class: 'quest', onclick: () => { if (claimQuest(this.w)) this.host.sfx('fanfare'); } });
     this.questEl.style.display = 'none';
     this.root.append(this.questEl);
+    this.contestEl = h('div', { class: 'quest contest' });
+    this.contestEl.style.display = 'none';
+    this.questEl.after(this.contestEl);
 
     this.moneyEl = h('span', { class: 'amount' }, '0');
     this.badges = h('div', { class: 'badges' });
     this.crystalEl = h('span', { class: 'amount' }, '0');
     this.crystalBox = h('div', { class: 'money crystals' }, h('span', { class: 'gem' }, '💎'), this.crystalEl);
     this.skyEl = h('div', { class: 'sky' });
-    this.root.append(h('div', { class: 'hud-right' }, h('div', { class: 'money' }, coin(), this.moneyEl), this.crystalBox, this.skyEl, this.badges));
+    this.rateEl = h('div', { class: 'rate' });
+    this.root.append(h('div', { class: 'hud-right' }, h('div', { class: 'money' }, coin(), this.moneyEl), this.rateEl, this.crystalBox, this.skyEl, this.badges));
 
     this.hint = h('div', { class: 'hint' });
     this.root.append(this.hint);
@@ -170,6 +178,11 @@ export class UI {
       this.goal.style.display = 'none';
     }
     this.renderQuest();
+    this.renderContest();
+    // Real income over the last half minute.
+    const rate = this.w.incomeRate;
+    this.rateEl.style.display = s.zoneIndex >= 3 && rate > 0 ? '' : 'none';
+    this.rateEl.textContent = t('ui.perSec', { n: fmt(Math.round(rate * 10) / 10) });
 
     // Crystals, weather and season.
     const showGems = s.crystals > 0 || this.w.isUnlocked('board') || s.prestige > 0;
@@ -204,6 +217,8 @@ export class UI {
     if (s.active.income2x) badge('bonus.income2x.badge', s.active.income2x);
     if (s.active.superSpeed) badge('bonus.superSpeed.badge', s.active.superSpeed);
     if (s.active.tempHelper) badge('bonus.tempHelper.badge', s.active.tempHelper);
+    const bz = activeBazaar(this.w);
+    if (bz) this.badges.append(h('div', { class: 'badge bazaar' }, `🎪 ${t(`stall.${bz.cat}`)} ×${BALANCE.bazaar.mult} · ${fmtTime(bz.left)}`));
     if (s.combo >= 2) {
       const pct = Math.round((s.combo - 1) * BALANCE.customers.comboStep * 100);
       this.badges.append(h('div', { class: `badge combo${s.combo >= BALANCE.customers.comboMax ? ' max' : ''}` }, `🔥 ${t('ui.combo', { n: s.combo })} · +${pct}%`));
@@ -245,7 +260,7 @@ export class UI {
     const out: eco.UpgradeLine[] = [eco.lines.playerSpeed, eco.lines.playerStack];
     for (const r of ROLES) if (w.hasRole(r)) { out.push(eco.lines.helperSpeed(r)); if (r !== 'cashier') out.push(eco.lines.helperStack(r)); }
     for (const p of PRODUCER_TYPES) if (w.isUnlocked(p)) out.push(eco.lines.production(p));
-    for (const m of MACHINE_TYPES) if (w.isUnlocked(m)) out.push(eco.lines.machine(m));
+    for (const m of MACHINE_TYPES) if (w.isUnlocked(m)) out.push(eco.lines.machine(m), eco.lines.machineCap(m));
     for (const c of CATEGORIES) if (eco.categoryOpen(w.s, c)) out.push(eco.lines.price(c));
     out.push(eco.lines.flow);
     if (w.s.zoneIndex >= 2) out.push(eco.lines.offline);
@@ -296,6 +311,19 @@ export class UI {
   }
 
   private pressing = false;
+
+  /** Harvest contest card: goal, progress and the clock. */
+  private renderContest() {
+    const c = this.w.s.contest;
+    // Sits right under the task card when there is one.
+    const q = this.questEl;
+    this.contestEl.style.top = q.style.display !== 'none' ? `${q.offsetTop + q.offsetHeight + 8}px` : '';
+    const html = c ? `<small>🏆 ${t('ui.contest')} · ${fmtTime(c.time)}</small><div class="row"><b>${t('ui.contestGoal', { n: c.goal, icon: ICON[c.item] })}</b><span>💎 ${BALANCE.contest.crystals}</span></div><i class="bar"><i style="width:${Math.min(100, (c.progress / c.goal) * 100).toFixed(0)}%"></i></i><small class="cnt">${c.progress}/${c.goal}</small>` : '';
+    if (html === this.contestHtml) return;
+    this.contestHtml = html;
+    this.contestEl.style.display = html ? '' : 'none';
+    this.contestEl.innerHTML = html;
+  }
 
   toggleUpgrades() { if (this.modalKind === 'upgrades') this.close(); else this.openUpgrades(); }
   toggleSettings() { if (this.modal) this.close(); else this.openSettings(); }
@@ -364,7 +392,7 @@ export class UI {
       }
     } else if (this.tab === 'machines') {
       for (const m of MACHINE_TYPES) {
-        if (w.isUnlocked(m)) list.append(card(ITEM_AV[BALANCE.machines[m].output], t(`zone.${m}`), lineBtn(eco.lines.machine(m), 'up.production')));
+        if (w.isUnlocked(m)) list.append(card(ITEM_AV[BALANCE.machines[m].output], t(`zone.${m}`), lineBtn(eco.lines.machine(m), 'up.production'), lineBtn(eco.lines.machineCap(m), 'up.capacity')));
         else list.append(locked('???', t('ui.opensAfter', { what: t(`zone.${prevZone(m)}`) })));
       }
       for (const c of CATEGORIES) {
@@ -452,6 +480,37 @@ export class UI {
               : h('div', {}, h('i', { class: 'bar' }, h('i', { style: `width:${pct.toFixed(0)}%` })), h('small', {}, `${fmt(p.have)}/${fmt(p.goal)} · 💎 ${a.crystals}`)))));
     }
     wrap.append(album);
+
+    // Rare visitor album.
+    const got = s.cards.length, all = BALANCE.cards.set.length;
+    wrap.append(h('h3', {}, `${t('ui.album')} · ${got}/${all}`));
+    wrap.append(h('small', { class: 'desc' }, s.cardsPaid ? `✓ ${t('ui.albumDone')}` : t('ui.albumHow', { n: BALANCE.cards.setCrystals })));
+    wrap.append(h('div', { class: 'album-grid' }, ...BALANCE.cards.set.map((c) => {
+      const has = s.cards.includes(c.id);
+      return h('div', { class: `vcard ${has ? 'on' : ''}` }, h('span', {}, has ? c.icon : '❔'), h('small', {}, has ? t(`card.${c.id}`) : '???'));
+    })));
+
+    // Wardrobe.
+    wrap.append(h('h3', {}, t('ui.wardrobe')));
+    const slots: CosmeticSlot[] = ['hat', 'outfit', 'dog'];
+    const icons: Record<string, string> = {
+      'hat.cap': '🧢', 'hat.straw': '👒', 'hat.cowboy': '🤠', 'hat.beanie': '🧶', 'hat.crown': '👑',
+      'outfit.blue': '🟦', 'outfit.red': '🟥', 'outfit.green': '🟩', 'outfit.purple': '🟪', 'outfit.gold': '🟨',
+      'dog.brown': '🐕', 'dog.black': '🐕‍🦺', 'dog.white': '🐩', 'dog.spotted': '🐶',
+    };
+    for (const slot of slots) {
+      if (slot === 'dog' && !w.isUnlocked('pet')) continue;
+      const row = h('div', { class: 'wardrobe' }, h('small', {}, t(`look.${slot}`)));
+      for (const id of Object.keys(BALANCE.cosmetics[slot])) {
+        const own = ownsCosmetic(w, slot, id), worn = s.look[slot] === id, price = cosmeticPrice(slot, id);
+        row.append(h('button', {
+          class: `look ${worn ? 'worn' : ''} ${!own && s.crystals < price ? 'off' : ''}`,
+          title: t(`look.${slot}.${id}`),
+          onclick: () => { if (!worn && useCosmetic(w, slot, id)) { this.host.sfx(own ? 'click' : 'buy'); this.refreshModal(true); } },
+        }, h('span', {}, icons[`${slot}.${id}`] ?? '❔'), h('small', {}, worn ? '✓' : own ? t(`look.${slot}.${id}`) : `💎 ${price}`)));
+      }
+      wrap.append(row);
+    }
 
     // The move.
     wrap.append(h('h3', {}, t('ui.move')));
@@ -601,7 +660,7 @@ export class UI {
 
   showDaily(streakDay: number, onClaim: () => void) {
     const days = h('div', { class: 'days' }, ...BALANCE.daily.rewards.map((r, i) =>
-      h('div', { class: `day ${i < streakDay ? 'past' : i === streakDay ? 'today' : ''}` }, h('small', {}, t('daily.day', { n: i + 1 })), coin(), h('b', {}, fmt(r)))));
+      h('div', { class: `day ${i < streakDay ? 'past' : i === streakDay ? 'today' : ''}` }, h('small', {}, t('daily.day', { n: i + 1 })), coin(), h('b', {}, fmt(r)), eco.dailyCrystals(i) ? h('small', { class: 'gem' }, `💎+${eco.dailyCrystals(i)}`) : '')));
     const body = h('div', { class: 'center' }, h('h2', { class: 'title' }, t('daily.title')), h('small', {}, t('daily.sub')), days,
       h('button', { class: 'cta', onclick: () => { onClaim(); this.close(); } }, t('daily.claim', { n: fmt(eco.dailyReward(streakDay)) })));
     this.open('daily', t('daily.title'), '🎁', body, { pause: true, closable: false, cls: 'daily' });
@@ -655,7 +714,7 @@ function coinHtml() { return '<span class="coin"></span>'; }
 const ITEM_AV: Record<string, string> = {
   tomato: '🍅', corn: '🌽', egg: '🐔', milk: '🐄', truffle: '🐷', juice: '🧃', cheese: '🧀', pie: '🥧',
   honey: '🐝', apple: '🍎', cider: '🍾', icecream: '🍦', wheat: '🌾', flour: '🌾', bread: '🍞', pumpkin: '🎃', gingerbread: '🍪', fish: '🎣', smoked: '🔥',
-  carrot: '🥕', potato: '🥔', chips: '🍟', cucumber: '🥒', pickles: '🫙', strawberry: '🍓', jam: '🍓', cabbage: '🥬', salad: '🥗',
+  carrot: '🥕', potato: '🥔', chips: '🍟', cucumber: '🥒', pickles: '🫙', strawberry: '🍓', jam: '🍓', cabbage: '🥬', salad: '🥗', burger: '🍔',
 };
 const STALL_AV: Record<string, string> = { veg: '🥕', dairy: '🥛', food: '🍽️', sea: '🐟' };
 

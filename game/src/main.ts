@@ -1,5 +1,5 @@
 import './ui/style.css';
-import { ADS_MODE, BALANCE, DEBUG_ECONOMY, LAYOUT, Vec2 } from './config';
+import { ADS_MODE, BALANCE, DEBUG_ECONOMY, ItemId, LAYOUT, MachineType, Vec2 } from './config';
 import { createPlatform, PlatformService } from './platform/PlatformService';
 import { World, GameEvent } from './game/world';
 import { SaveState, dayIndex, deserialize, newState, prestigeState, serialize, ResolvedQuality } from './game/state';
@@ -7,7 +7,8 @@ import * as eco from './game/economy';
 import { Renderer } from './render/renderer';
 import { Overlay } from './render/overlay';
 import { Input } from './core/input';
-import { AudioService } from './services/audio';
+import { AudioService, Sfx } from './services/audio';
+import { ICON } from './render/overlay';
 import { createAds, RewardedAds } from './services/ads';
 import { analytics } from './services/analytics';
 import { fmt, resolveLanguage, setLanguage, t } from './services/i18n';
@@ -15,6 +16,12 @@ import { BonusId, UI } from './ui/ui';
 
 const VERSION = '0.1.0';
 const STEP = 1 / 60;
+/** Workshop sounds by kind: frying, bubbling pots, chopping, grinding. */
+const CRAFT_SFX: Partial<Record<MachineType, Sfx>> = {
+  fryer: 'sizzle', grill: 'sizzle', smokehouse: 'sizzle', oven: 'sizzle', bakery: 'sizzle',
+  jamkitchen: 'bubble', cheese: 'bubble', creamery: 'bubble', pickler: 'bubble', gingerhouse: 'bubble',
+  saladbar: 'chop', blender: 'chop', mill: 'whir', press: 'whir',
+};
 const QUALITY_STEPS: ResolvedQuality[] = ['high', 'medium', 'low'];
 
 class Game {
@@ -258,6 +265,7 @@ class Game {
         analytics.log('zone_buy', { id: e.id, t: Math.round(this.s.playTime) });
         analytics.once('funnel_first_purchase', { t: Math.round(this.s.playTime) });
         this.audio.layers = this.s.zoneIndex >= 5 ? 3 : this.s.zoneIndex >= 2 ? 2 : 1;
+        this.announceZone(e.id);
         this.save();
         break;
       case 'hire':
@@ -310,13 +318,13 @@ class Game {
         break;
       }
       case 'truckArrive':
-        this.audio.play('horn');
-        this.overlay.floatText(t('ui.truckArrive'), LAYOUT.truck.x, 2.8, LAYOUT.truck.z, 'float-combo');
+        this.audio.play(e.courier ? 'card' : 'horn');
+        this.overlay.floatText(t(e.courier ? 'ui.courierArrive' : 'ui.truckArrive'), LAYOUT.truck.x, 2.8, LAYOUT.truck.z, 'float-combo');
         break;
       case 'truckDone':
         this.audio.play('fanfare');
         this.vibrate(30);
-        this.overlay.floatText(`${t('ui.truckDone')} +${fmt(e.amount)}`, e.x, 2.8, e.z, 'float-money big');
+        this.overlay.floatText(`${t('ui.truckDone')} +${fmt(e.amount)}${e.crystals ? `  💎+${e.crystals}` : ''}`, e.x, 2.8, e.z, 'float-money big');
         this.save();
         break;
       case 'truckLeft':
@@ -382,10 +390,51 @@ class Game {
         break;
       case 'craft': {
         const m = w.machines.get(e.machine)!;
-        if (Math.hypot(m.rect.x - w.player.x, m.rect.z - w.player.z) < 6) this.audio.play('craft');
+        if (Math.hypot(m.rect.x - w.player.x, m.rect.z - w.player.z) < 6) this.audio.play(CRAFT_SFX[e.machine] ?? 'craft');
         break;
       }
+      case 'bazaar':
+        this.audio.play('horn');
+        this.ui.toast(`🎪 ${t('ui.bazaarNow', { cat: t(`stall.${e.cat}`), n: BALANCE.bazaar.mult })}`);
+        break;
+      case 'contestStart':
+        this.audio.play('order');
+        this.ui.toast(`🏆 ${t('ui.contestNow', { n: e.goal, icon: ICON[e.item] })}`);
+        break;
+      case 'contestWin':
+        this.audio.play('achievement');
+        this.vibrate(40);
+        this.ui.toast(`🏆 ${t('ui.contestWin', { n: e.crystals })}`);
+        this.save();
+        break;
+      case 'contestLost':
+        this.audio.play('sad');
+        this.ui.toast(t('ui.contestLost'));
+        break;
+      case 'card':
+        this.audio.play('card');
+        this.overlay.floatText(`${e.icon} ${t('ui.cardGot', { name: t(`card.${e.id}`) })}`, e.x, 2.8, e.z, 'float-golden');
+        if (e.crystals) this.ui.toast(`📒 ${t('ui.cardSet', { n: e.crystals })}`);
+        this.save();
+        break;
+      case 'look':
+        this.save();
+        break;
       default: break;
+    }
+  }
+
+  /** A short toast for every new building: what it is and, for workshops, the recipe. */
+  private announceZone(id: string) {
+    const mach = (BALANCE.machines as Record<string, { inputs: Partial<Record<ItemId, number>>; output: ItemId }>)[id];
+    const prod = (BALANCE.producers as Record<string, { product: ItemId }>)[id];
+    if (mach) {
+      const recipe = Object.entries(mach.inputs).map(([i, n]) => `${n! > 1 ? n : ''}${ICON[i as ItemId]}`).join(' + ');
+      this.ui.toast(`✨ ${t('ui.newThing', { name: t(`zone.${id}`) })}: ${recipe} → ${ICON[mach.output]}`);
+    } else if (prod) {
+      this.ui.toast(`✨ ${t('ui.newThing', { name: t(`zone.${id}`) })} ${ICON[prod.product]}`);
+    } else if (id === 'greenhouse') {
+      this.ui.toast(`✨ ${t('ui.newThing', { name: t('zone.greenhouse') })}: ${t('ui.greenhouseHint')}`);
     }
   }
 
@@ -429,6 +478,7 @@ class Game {
     this.ui.showDaily(day, () => {
       const amount = eco.dailyReward(day);
       this.world.addMoney(amount);
+      this.s.crystals += eco.dailyCrystals(day);
       d.streak = day + 1;
       d.lastClaimDay = today;
       this.audio.play('fanfare');

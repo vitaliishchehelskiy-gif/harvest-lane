@@ -81,17 +81,22 @@ export class Machine {
   t = 0;
   working = false;
   trayReservedBy: object | null = null;
+  /** Current capacities, raised by the capacity upgrade; the world keeps them in sync. */
+  inCap: number;
+  outCap: number;
   constructor(readonly id: MachineType, readonly rect: EntityLayout) {
     this.def = BALANCE.machines[id];
+    this.inCap = this.def.inputCap;
+    this.outCap = this.def.outputCap;
   }
   get tray(): Vec2 { return { x: this.rect.trayX!, z: this.rect.trayZ! }; }
   get inputPoint(): Vec2 { return { x: this.rect.x, z: this.rect.z + this.rect.d / 2 + 0.45 }; }
   needs(item: ItemId): boolean {
     const need = this.def.inputs[item];
-    return need !== undefined && (this.inp[item] ?? 0) < this.def.inputCap;
+    return need !== undefined && (this.inp[item] ?? 0) < this.inCap;
   }
   canWork(): boolean {
-    if (this.out >= this.def.outputCap) return false;
+    if (this.out >= this.outCap) return false;
     for (const k in this.def.inputs) {
       const item = k as ItemId;
       if ((this.inp[item] ?? 0) < this.def.inputs[item]!) return false;

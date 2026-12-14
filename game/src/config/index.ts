@@ -4,16 +4,17 @@ import layoutJson from './layout.json';
 export type ItemId =
   | 'tomato' | 'corn' | 'egg' | 'milk' | 'truffle' | 'juice' | 'cheese' | 'pie'
   | 'honey' | 'apple' | 'cider' | 'icecream' | 'wheat' | 'flour' | 'bread' | 'pumpkin' | 'gingerbread' | 'fish' | 'smoked'
-  | 'carrot' | 'potato' | 'cucumber' | 'strawberry' | 'cabbage' | 'chips' | 'pickles' | 'jam' | 'salad';
+  | 'carrot' | 'potato' | 'cucumber' | 'strawberry' | 'cabbage' | 'chips' | 'pickles' | 'jam' | 'salad' | 'burger';
 export type Category = 'veg' | 'dairy' | 'food' | 'sea';
 export type ProducerType = 'plot_tomato' | 'plot_corn' | 'coop' | 'cow' | 'pig' | 'apiary' | 'orchard' | 'field' | 'patch' | 'pier'
   | 'plot_carrot' | 'plot_potato' | 'plot_cucumber' | 'plot_strawberry' | 'plot_cabbage';
-export type MachineType = 'blender' | 'cheese' | 'oven' | 'press' | 'creamery' | 'mill' | 'bakery' | 'gingerhouse' | 'smokehouse' | 'fryer' | 'pickler' | 'jamkitchen' | 'saladbar';
+export type MachineType = 'blender' | 'cheese' | 'oven' | 'press' | 'creamery' | 'mill' | 'bakery' | 'gingerhouse' | 'smokehouse' | 'fryer' | 'pickler' | 'jamkitchen' | 'saladbar' | 'grill';
 export type Role = 'farmer' | 'seller' | 'cashier' | 'operator';
-export type EntityKind = 'producer' | 'stall' | 'machine' | 'register' | 'pet' | 'board';
+export type EntityKind = 'producer' | 'stall' | 'machine' | 'register' | 'pet' | 'board' | 'building';
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export type Weather = 'sun' | 'cloud' | 'rain';
 export type DecorId = 'bench' | 'flowers' | 'fountain' | 'arch';
+export type CosmeticSlot = 'hat' | 'outfit' | 'dog';
 export type CrystalUp = 'fair' | 'scarecrow' | 'goldTouch' | 'rainDance';
 
 export interface ItemDef { price: number; category: Category; color: string }
@@ -68,7 +69,7 @@ export const BALANCE = balanceJson as unknown as {
   upgrades: {
     costGrowth: number; stackStep: number; speedStep: number; productionStep: number; priceStep: number;
     flowStep: number; offlineStepMinutes: number; maxLevel: number;
-    base: Record<'playerStack' | 'playerSpeed' | 'helperSpeed' | 'helperStack' | 'production' | 'machineSpeed' | 'price' | 'flow' | 'offline', number>;
+    base: Record<'playerStack' | 'playerSpeed' | 'helperSpeed' | 'helperStack' | 'production' | 'machineSpeed' | 'machineCap' | 'price' | 'flow' | 'offline', number>;
   };
   zones: ZoneDef[];
   startUnlocked: string[];
@@ -77,7 +78,21 @@ export const BALANCE = balanceJson as unknown as {
   /** Seconds to pour the full price into a zone once paying starts. */
   zonePayTime: number;
   offline: { rate: number; baseLimitMinutes: number; minSeconds: number };
-  daily: { rewards: number[] };
+  daily: { rewards: number[]; crystals: number[] };
+  /** Greenhouse: plants grow faster; seasonal crops keep growing out of season at `offSeason` speed. */
+  greenhouse: { growMult: number; offSeason: number };
+  /** The apiary's bees pollinate these producers. */
+  bees: { pollinates: ProducerType[]; mult: number };
+  /** Every `every`-th wholesale visit is a bike courier with a small mixed order and a bigger premium. */
+  courier: { firstAfterZone: number; every: number; bonus: number; waitTime: number; minKinds: number; maxKinds: number; maxQty: number; crystals: number };
+  /** Market day: one category sells at `mult` x price for `duration` s. */
+  bazaar: { fromZone: number; firstDelay: number; minInterval: number; maxInterval: number; duration: number; mult: number };
+  /** Harvest contest: harvest `goal` of one crop within `duration` s for crystals and a trophy. */
+  contest: { fromZone: number; firstDelay: number; interval: number; duration: number; goalMin: number; goalPerZone: number; goalMax: number; crystals: number };
+  /** Rare visitor cards dropped by served customers; the full set pays `setCrystals`. */
+  cards: { chance: number; specialChance: number; setCrystals: number; set: { id: string; icon: string }[] };
+  /** Wardrobe prices in crystals; 0 = owned from the start. */
+  cosmetics: Record<CosmeticSlot, Record<string, number>>;
   bonuses: {
     firstOfferAfter: number;
     income2x: { duration: number; cooldown: number };
@@ -133,6 +148,8 @@ export const LAYOUT = layoutJson as unknown as {
   /** Decor spots; solid pieces block walking. */
   decor: Record<DecorId, { x: number; z: number; w: number; d: number; solid?: boolean }[]>;
   lake: { x: number; z: number; rx: number; rz: number };
+  /** Trophy stand for harvest contest cups. */
+  trophies: Vec2;
 };
 
 export const ITEM_IDS = Object.keys(BALANCE.items) as ItemId[];

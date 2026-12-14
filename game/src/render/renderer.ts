@@ -77,7 +77,11 @@ const MACHINE_GLOW: Record<string, { x: number; y: number; z: number; c: string;
   pickler: { x: -0.28, y: 0.95, z: -0.1, c: '#c8ff7a', size: 1.2 },
   jamkitchen: { x: 0, y: 0.35, z: 0.6, c: '#ff7a3a', size: 1.6 },
   saladbar: { x: 0, y: 0.6, z: 0.55, c: '#d8ffb0', size: 1.3 },
+  grill: { x: 0, y: 0.75, z: 0.5, c: '#ff7a2a', size: 1.7 },
 };
+/** Wardrobe colors for the player. */
+export const OUTFITS: Record<string, string> = { blue: '#3b7be8', red: '#e8453c', green: '#3fa35a', purple: '#8b6cff', gold: '#f2b51d' };
+const HAT_TOP: Record<string, string> = { cap: '#e8453c', straw: '#f2d06b', beanie: '#25b5a5', cowboy: '#8a5a2a', crown: '#ffd23f' };
 /** Grass tint, emissive wash, foliage tint, sky and fog for each season. */
 const SEASON_LOOK: Record<Season, { grass: string; wash: string; leaf: [number, number, number]; sky: string; fog: string }> = {
   spring: { grass: '#ffffff', wash: '#000000', leaf: [1, 1, 1], sky: '#9fbf68', fog: '#f0d39c' },
@@ -124,6 +128,9 @@ export class Renderer {
   private payT = 0;
   private zonePaid: THREE.Mesh;
   private truckObj = new THREE.Group();
+  private bikeObj = M.courierBike();
+  private trophyObj: THREE.Mesh | null = null;
+  private trophyCount = -1;
   private truckBody!: THREE.Mesh;
   private grassMat!: THREE.MeshLambertMaterial;
   /** Foliage instances recolored per season. */
@@ -431,7 +438,7 @@ export class Renderer {
     this.scarecrowObj.position.set(-6.6, 0, 3.4);
     this.scarecrowObj.visible = false;
     this.scene.add(this.scarecrowObj);
-    for (const m of [this.pestObj.crow, this.pestObj.rabbit, this.dog]) { m.visible = false; this.scene.add(m); }
+    for (const m of [this.pestObj.crow, this.pestObj.rabbit, this.dog, this.bikeObj]) { m.visible = false; this.scene.add(m); }
   }
 
   /** Dirt ribbons along PATHS: a wide grassy-brown fringe under a narrower packed-dirt core. */
@@ -552,7 +559,7 @@ export class Renderer {
         const make: Record<string, () => THREE.Mesh> = {
           blender: M.blender, cheese: M.cheeseVat, oven: M.oven, press: M.press, creamery: M.creamery,
           mill: M.mill, bakery: M.bakery, gingerhouse: M.gingerHouse, smokehouse: M.smokehouse,
-          fryer: M.fryer, pickler: M.pickler, jamkitchen: M.jamKitchen, saladbar: M.saladBar,
+          fryer: M.fryer, pickler: M.pickler, jamkitchen: M.jamKitchen, saladbar: M.saladBar, grill: M.grill,
         };
         const mk = (make[id] ?? M.oven)();
         if (id === 'mill') this.millSails = mk.children.find((ch) => ch.userData.sails) ?? null;
@@ -566,6 +573,8 @@ export class Renderer {
         g.add(M.kennel());
       } else if (e.kind === 'board') {
         g.add(M.noticeBoard());
+      } else if (id === 'greenhouse') {
+        g.add(M.greenhouse(e.w, e.d));
       }
       this.scene.add(g);
       this.entityObj.set(id, g);
@@ -594,7 +603,10 @@ export class Renderer {
   private characterFor(a: Actor): THREE.Mesh {
     let m = this.characters.get(a);
     if (m) return m;
-    if (a === this.world.player) m = M.character('#3b7be8', SKINS[0], '#e8453c', 'cap');
+    if (a === this.world.player) {
+      const look = this.world.s.look;
+      m = M.character(OUTFITS[look.outfit] ?? OUTFITS.blue, SKINS[0], HAT_TOP[look.hat] ?? '#e8453c', (look.hat as M.HatType) ?? 'cap');
+    }
     else if (a instanceof Helper) {
       const look = ROLE_LOOK[a.role];
       m = M.character(BALANCE.helpers.roles[a.role].color, SKINS[(a.role.length + 1) % SKINS.length], look.top, look.hat, look.apron);
@@ -687,6 +699,15 @@ export class Renderer {
       case 'collect': this.punch.set(e.actor, 1); break;
       case 'trash':
         for (let i = 0; i < 3; i++) this.fx.puff(e.x + (Math.random() - 0.5) * 0.4, e.z + (Math.random() - 0.5) * 0.4, 0.3);
+        break;
+      case 'look': {
+        // Rebuild the player and the dog in the new wardrobe.
+        const pm = this.characters.get(this.world.player);
+        if (pm) { this.scene.remove(pm); pm.geometry.dispose(); this.characters.delete(this.world.player); }
+        break;
+      }
+      case 'contestWin':
+        this.fx.burstConfetti(LAYOUT.trophies.x, 1.2, LAYOUT.trophies.z, 40);
         break;
       case 'truckDone': {
         for (let i = 0; i < 18; i++) this.flyCash(e.x + (Math.random() - 0.5) * 1.5, 1.0, e.z, this.world.player.x, 1.25, this.world.player.z, true, -i * 0.04, 0.55, 1.6, 1);
@@ -1190,7 +1211,17 @@ export class Renderer {
     } else m.rotation.x = 0;
   }
 
+  private dogCoat = 'brown';
+
   private updateDog(dt: number, alpha: number, time: number) {
+    const coat = this.world.s.look.dog;
+    if (coat !== this.dogCoat) {
+      this.dogCoat = coat;
+      this.scene.remove(this.dog);
+      this.dog.geometry.dispose();
+      this.dog = M.dog(coat);
+      this.scene.add(this.dog);
+    }
     const d = this.world.pet;
     this.dog.visible = !!d;
     if (!d) return;
@@ -1216,10 +1247,35 @@ export class Renderer {
     this.bills.instanceMatrix.needsUpdate = true;
   }
 
+  private updateTrophies() {
+    const n = Math.min(3, this.world.s.trophies);
+    if (n === this.trophyCount) return;
+    this.trophyCount = n;
+    if (this.trophyObj) { this.scene.remove(this.trophyObj); this.trophyObj.geometry.dispose(); this.trophyObj = null; }
+    if (n <= 0) return;
+    this.trophyObj = M.trophyStand(n);
+    this.trophyObj.position.set(LAYOUT.trophies.x, 0, LAYOUT.trophies.z);
+    this.scene.add(this.trophyObj);
+  }
+
   private updateTruck(time: number) {
+    this.updateTrophies();
     const tk = this.world.truck;
-    this.truckObj.visible = !!tk;
+    this.truckObj.visible = !!tk && !tk.courier;
+    this.bikeObj.visible = !!tk && tk.courier;
     if (!tk) return;
+    if (tk.courier) {
+      // The courier pedals in and waits with a pulsing ring; delivered goods ride in the box.
+      const moving = tk.state !== 'waiting';
+      this.bikeObj.position.set(tk.x, moving && !this.reduceMotion ? Math.abs(Math.sin(time * 14)) * 0.03 : 0, tk.z);
+      this.bikeObj.rotation.y = tk.state === 'leaving' ? 0 : Math.PI;
+      tk.loaded.slice(-3).forEach((it, i) => this.addItem(it, tk.x + 0.4, 0.88 + i * M.ITEM_HEIGHT, tk.z, 0.8, i));
+      if (tk.state === 'waiting') {
+        const pulse = this.reduceMotion ? 1 : 0.7 + Math.sin(time * 4) * 0.3;
+        this.fx.ring(tk.x, tk.z, 2.2, 1.6, '#7fd8ff', 0.3 * pulse);
+      }
+      return;
+    }
     const driving = tk.state !== 'waiting';
     this.truckObj.position.set(tk.x, 0, tk.z);
     this.truckBody.position.y = driving && !this.reduceMotion ? Math.abs(Math.sin(time * 18)) * 0.03 : 0;

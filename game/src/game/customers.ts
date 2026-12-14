@@ -1,4 +1,5 @@
 import { BALANCE, ItemId, LAYOUT } from '../config';
+import { maybeDropCard } from './features';
 import { Customer, Stall } from './entities';
 import * as eco from './economy';
 import { questProgress } from './quests';
@@ -165,6 +166,7 @@ export function updateCustomers(w: World, dt: number) {
             w.s.analytics[`sold_${c.want}`] = (w.s.analytics[`sold_${c.want}`] ?? 0) + c.got;
             if (c.kind !== 'normal') w.bumpStat(c.kind);
             w.events.push({ type: 'sale', amount, tip, combo: w.s.combo, x: c.x, z: c.z, kind: c.kind });
+            maybeDropCard(w, c.kind, c.x, c.z);
             questProgress(w, 'sell', c.got, c.want);
             if (c.fast) questProgress(w, 'fast');
             questProgress(w, 'combo', w.s.combo);

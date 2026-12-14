@@ -236,11 +236,19 @@ export function itemGeometry(id: ItemId, color: string): THREE.BufferGeometry {
       part(sph(0.03, 6, 4), '#e8453c', -0.06, 0.15, -0.02),
       part(cyl(0.03, 0.03, 0.01, 8), '#b8e08a', 0, 0.17, -0.05),
     ]);
+    case 'burger': return merge([
+      part(cyl(0.13, 0.12, 0.05, 14), '#d98a3a', 0, 0.03, 0),
+      part(cyl(0.135, 0.135, 0.04, 14), '#5a3020', 0, 0.075, 0),
+      part(cyl(0.14, 0.14, 0.015, 14), '#ffcf4a', 0, 0.1, 0),
+      part(cyl(0.145, 0.145, 0.015, 14), '#6cc04a', 0, 0.115, 0),
+      shade(part(sph(0.13, 14, 8), color, 0, 0.125, 0, { sy: 0.65 }), 0.9),
+      part(sph(0.012, 4, 3), '#fff4dc', 0.04, 0.2, 0.05), part(sph(0.012, 4, 3), '#fff4dc', -0.05, 0.2, 0.02), part(sph(0.012, 4, 3), '#fff4dc', 0.0, 0.21, -0.05),
+    ]);
   }
 }
 
 // ---------- characters ----------
-export type HatType = 'cap' | 'straw' | 'hair' | 'helmet' | 'bun' | 'beanie' | 'top' | 'granny';
+export type HatType = 'cap' | 'straw' | 'hair' | 'helmet' | 'bun' | 'beanie' | 'top' | 'granny' | 'cowboy' | 'crown';
 
 export function character(body: string, skin: string, top: string, hat: HatType, apron?: string): THREE.Mesh {
   const parts = [
@@ -282,6 +290,15 @@ export function character(body: string, skin: string, top: string, hat: HatType,
       parts.push(part(cyl(0.27, 0.27, 0.03, 18), '#1f1f26', 0, 1.04, 0), part(cyl(0.15, 0.16, 0.3, 16), '#1f1f26', 0, 1.2, 0),
         part(cyl(0.162, 0.162, 0.05, 16), '#d93a3a', 0, 1.09, 0), part(sph(0.05, 6, 4), '#3a2a22', -0.04, 0.85, 0.18, { sx: 1.3, sy: 0.4 }),
         part(sph(0.05, 6, 4), '#3a2a22', 0.04, 0.85, 0.18, { sx: 1.3, sy: 0.4 }));
+      break;
+    case 'cowboy':
+      parts.push(part(cyl(0.36, 0.36, 0.03, 18), '#8a5a2a', 0, 1.03, 0, { sz: 0.85 }), part(cyl(0.15, 0.18, 0.2, 14), '#8a5a2a', 0, 1.13, 0),
+        part(cyl(0.182, 0.182, 0.04, 14), '#3a2a22', 0, 1.06, 0), part(box(0.05, 0.05, 0.3), '#7a4a22', 0, 1.235, 0));
+      break;
+    case 'crown':
+      parts.push(part(sph(0.2, 16, 10), '#5a3a22', 0, 0.96, -0.02, { sy: 0.7 }), part(cyl(0.17, 0.17, 0.12, 12, ), '#ffd23f', 0, 1.1, 0),
+        ...[0, 1, 2, 3, 4].map((i) => part(cone(0.04, 0.1, 4), '#ffd23f', Math.sin(i * 1.2566) * 0.15, 1.2, Math.cos(i * 1.2566) * 0.15)),
+        part(sph(0.03, 6, 4), '#e8453c', 0, 1.1, 0.17));
       break;
     case 'granny':
       // Granny: silver bun, round glasses and a knitted shawl.
@@ -616,7 +633,7 @@ export const SHELF_COLORS: Record<string, string> = {
   honey: '#f2a81d', apple: '#d93a3a', cider: '#c9862a', icecream: '#ff8fc7', bread: '#b8763a',
   pumpkin: '#f08a24', gingerbread: '#2fa35a', fish: '#3a8fd0', smoked: '#8a5a3c',
   carrot: '#f28a2a', potato: '#a8804a', chips: '#ffd23f', cucumber: '#3f9b3a', pickles: '#7fa83a',
-  strawberry: '#ff4f6a', jam: '#c8283e', cabbage: '#8fd06a', salad: '#2fb37a',
+  strawberry: '#ff4f6a', jam: '#c8283e', cabbage: '#8fd06a', salad: '#2fb37a', burger: '#d9532c',
 };
 
 /** Height of the small shelf sign, where the product's mascot item sits. */
@@ -1150,6 +1167,71 @@ export function saladBar(): THREE.Mesh {
   return mesh(parts, [part(box(0.9, 0.05, 0.03), '#d8ffb0', 0, 0.6, 0.51, { glow: 1.6 })]);
 }
 
+/** Burger grill: red cart, black grate with patties, a striped umbrella. */
+export function grill(): THREE.Mesh {
+  const parts: THREE.BufferGeometry[] = [
+    shade(part(box(1.25, 0.7, 0.95), '#d9453c', 0, 0.35, 0), 0.6),
+    part(box(1.3, 0.06, 1.0), '#2a2a33', 0, 0.73, 0),
+    part(cyl(0.04, 0.04, 1.3, 6), '#e8e8e8', 0.5, 1.4, -0.35),
+    part(cone(0.75, 0.3, 10), '#ffd23f', 0.5, 2.1, -0.35),
+    part(cone(0.755, 0.3, 10, ), '#ffffff', 0.5, 2.09, -0.35, { ry: 0.31, sy: 0.98 }),
+  ];
+  for (let i = 0; i < 3; i++) parts.push(part(cyl(0.12, 0.12, 0.05, 12), '#6a3a22', -0.35 + i * 0.3, 0.79, 0.05));
+  parts.push(part(cyl(0.13, 0.12, 0.08, 12), '#d98a3a', -0.35, 0.86, -0.3, { sy: 0.8 }));
+  return mesh(parts, [part(box(1.0, 0.03, 0.03), '#ff7a2a', 0, 0.7, 0.49, { glow: 2 })]);
+}
+
+/** Glass greenhouse: white frame, light-green glass, plants inside. */
+export function greenhouse(w: number, d: number): THREE.Mesh {
+  const parts: THREE.BufferGeometry[] = [
+    part(box(w, 0.12, d), '#e9e2d0', 0, 0.06, 0),
+    shade(part(box(w - 0.1, 1.0, d - 0.1), '#bfeedd', 0, 0.62, 0), 1.1),
+    part(box(w - 0.05, 0.08, 0.6), '#d8fff0', 0, 1.25, -d / 4 + 0.05, { rx: 0.55 }),
+    part(box(w - 0.05, 0.08, 0.6), '#d8fff0', 0, 1.25, d / 4 - 0.05, { rx: -0.55 }),
+    part(box(w, 0.06, 0.06), '#ffffff', 0, 1.42, 0),
+  ];
+  for (let i = 0; i <= 4; i++) parts.push(part(box(0.05, 1.05, 0.05), '#ffffff', -w / 2 + 0.05 + i * ((w - 0.1) / 4), 0.6, d / 2 - 0.03));
+  for (let i = 0; i <= 4; i++) parts.push(part(box(0.05, 1.05, 0.05), '#ffffff', -w / 2 + 0.05 + i * ((w - 0.1) / 4), 0.6, -d / 2 + 0.03));
+  ['#e8453c', '#f08a24', '#4fa83a', '#ff4f6a'].forEach((c, i) => {
+    parts.push(part(sph(0.18, 8, 6), '#4fa83a', -w / 2 + 0.5 + i * 0.65, 0.45, 0.1, { sy: 0.8 }));
+    parts.push(part(sph(0.07, 6, 4), c, -w / 2 + 0.55 + i * 0.65, 0.55, 0.25));
+  });
+  parts.push(part(box(0.5, 0.8, 0.02), '#9ad8c0', 0, 0.5, d / 2 + 0.01));
+  return mesh(parts);
+}
+
+/** Bike courier: a cargo bike with a box and its rider. */
+export function courierBike(): THREE.Mesh {
+  return mesh([
+    part(new THREE.TorusGeometry(0.22, 0.04, 6, 14), '#2a2a33', -0.45, 0.22, 0),
+    part(new THREE.TorusGeometry(0.22, 0.04, 6, 14), '#2a2a33', 0.45, 0.22, 0),
+    part(box(0.9, 0.05, 0.05), '#3b7be8', 0, 0.4, 0),
+    part(box(0.05, 0.4, 0.05), '#3b7be8', 0.4, 0.55, 0, { rz: 0.3 }),
+    part(box(0.05, 0.05, 0.35), '#2a2a33', 0.35, 0.75, 0),
+    shade(part(box(0.45, 0.4, 0.45), '#ffd23f', -0.4, 0.62, 0), 0.8),
+    part(box(0.46, 0.04, 0.46), '#e8453c', -0.4, 0.84, 0),
+    part(box(0.2, 0.05, 0.12), '#2a2a33', -0.05, 0.47, 0),
+    part(cap(0.14, 0.2), '#25b5a5', -0.02, 0.78, 0, { rz: -0.3 }),
+    part(sph(0.13, 12, 8), '#f2c9a0', 0.08, 1.08, 0),
+    part(sph(0.135, 12, 8), '#e8453c', 0.08, 1.12, 0, { sy: 0.6 }),
+  ]);
+}
+
+/** Wooden stand with up to three gold cups. */
+export function trophyStand(cups: number): THREE.Mesh {
+  const parts: THREE.BufferGeometry[] = [
+    shade(part(box(1.2, 0.5, 0.5), '#9a6b3f', 0, 0.25, 0), 0.75),
+    part(box(1.25, 0.05, 0.55), '#c98f5a', 0, 0.52, 0),
+  ];
+  const glow: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < Math.min(3, cups); i++) {
+    const x = -0.38 + i * 0.38;
+    parts.push(part(cyl(0.09, 0.11, 0.05, 10), '#6a4a2a', x, 0.57, 0), part(cyl(0.025, 0.025, 0.14, 6), '#ffcf3a', x, 0.66, 0));
+    parts.push(part(cyl(0.12, 0.05, 0.18, 12), '#ffd23f', x, 0.82, 0), part(new THREE.TorusGeometry(0.05, 0.015, 4, 8), '#ffd23f', x + 0.12, 0.84, 0));
+  }
+  return mesh(parts, glow);
+}
+
 /** Wooden smokehouse with a tin chimney; smoke puffs come from the renderer. */
 export function smokehouse(): THREE.Mesh {
   return mesh([
@@ -1174,16 +1256,25 @@ export function kennel(): THREE.Mesh {
 }
 
 /** Friendly farm dog; the renderer wags it. */
-export function dog(): THREE.Mesh {
-  const legs = [[-0.13, -0.08], [0.13, -0.08], [-0.13, 0.08], [0.13, 0.08]].map(([x, z]) => part(cyl(0.035, 0.03, 0.16, 6), '#c98a4a', z, 0.08, x));
+/** Dog coats from the wardrobe: body, legs, ears. */
+export const DOG_COATS: Record<string, [string, string, string]> = {
+  brown: ['#e0a35a', '#c98a4a', '#8a5a2a'], black: ['#3a3a44', '#2a2a33', '#1f1f26'],
+  white: ['#f4f0e6', '#e0dbd0', '#c9c2b8'], spotted: ['#f4f0e6', '#e0dbd0', '#3a3a44'],
+};
+
+export function dog(coat = 'brown'): THREE.Mesh {
+  const [c, legC, ear] = DOG_COATS[coat] ?? DOG_COATS.brown;
+  const legs = [[-0.13, -0.08], [0.13, -0.08], [-0.13, 0.08], [0.13, 0.08]].map(([x, z]) => part(cyl(0.035, 0.03, 0.16, 6), legC, z, 0.08, x));
+  const spots = coat === 'spotted' ? [part(sph(0.06, 6, 4), ear, 0.08, 0.33, -0.05, { sy: 0.5 }), part(sph(0.05, 6, 4), ear, -0.09, 0.3, 0.1, { sy: 0.5 })] : [];
   return mesh([
-    shade(part(sph(0.15, 12, 8), '#e0a35a', 0, 0.25, 0, { sz: 1.6 }), 0.8),
-    part(sph(0.11, 10, 8), '#e0a35a', 0, 0.38, 0.22),
+    shade(part(sph(0.15, 12, 8), c, 0, 0.25, 0, { sz: 1.6 }), 0.8),
+    ...spots,
+    part(sph(0.11, 10, 8), c, 0, 0.38, 0.22),
     part(sph(0.06, 8, 6), '#fff4dc', 0, 0.34, 0.31, { sz: 1.2 }),
     part(sph(0.025, 5, 4), '#2a2a2a', 0, 0.37, 0.38),
     part(sph(0.018, 4, 3), '#2a2a2a', -0.045, 0.42, 0.3), part(sph(0.018, 4, 3), '#2a2a2a', 0.045, 0.42, 0.3),
-    part(sph(0.05, 6, 4), '#8a5a2a', -0.09, 0.45, 0.2, { sy: 1.6, sz: 0.5 }), part(sph(0.05, 6, 4), '#8a5a2a', 0.09, 0.45, 0.2, { sy: 1.6, sz: 0.5 }),
-    part(cyl(0.02, 0.03, 0.16, 5), '#e0a35a', 0, 0.33, -0.25, { rx: -0.8 }),
+    part(sph(0.05, 6, 4), ear, -0.09, 0.45, 0.2, { sy: 1.6, sz: 0.5 }), part(sph(0.05, 6, 4), ear, 0.09, 0.45, 0.2, { sy: 1.6, sz: 0.5 }),
+    part(cyl(0.02, 0.03, 0.16, 5), c, 0, 0.33, -0.25, { rx: -0.8 }),
     part(cyl(0.115, 0.115, 0.03, 10), '#e8453c', 0, 0.33, 0.15, { rx: 0.4 }),
     ...legs,
   ]);
