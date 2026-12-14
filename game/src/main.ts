@@ -202,8 +202,11 @@ class Game {
 
   private tick() {
     const v = this.input.read();
-    let x = (v.x + v.y) / Math.SQRT2;
-    let z = (-v.x + v.y) / Math.SQRT2;
+    // The tilted camera foreshortens screen-vertical motion (~0.64x); boost it so walking
+    // up/down the screen looks as fast as walking sideways.
+    const vy = v.y * 1.45;
+    let x = (v.x + vy) / Math.SQRT2;
+    let z = (-v.x + vy) / Math.SQRT2;
     const mt = this.input.mouseTarget;
     if (mt && !x && !z) {
       const p = this.world.player;

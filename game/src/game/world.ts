@@ -242,7 +242,7 @@ export class World {
     p.px = p.x; p.pz = p.z;
     const len = Math.hypot(this.input.x, this.input.z);
     if (len > 0.05) {
-      const speed = eco.playerSpeed(this.s) * this.speedMult * Math.min(1, len);
+      const speed = eco.playerSpeed(this.s) * this.speedMult * Math.min(1.45, len);
       p.x += (this.input.x / len) * speed * dt;
       p.z += (this.input.z / len) * speed * dt;
       p.dirX = this.input.x / len; p.dirZ = this.input.z / len;
