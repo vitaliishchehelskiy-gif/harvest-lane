@@ -1,0 +1,577 @@
+import './ui/style.css';
+import { ADS_MODE, BALANCE, DEBUG_ECONOMY, LAYOUT, Vec2 } from './config';
+import { createPlatform, PlatformService } from './platform/PlatformService';
+import { World, GameEvent } from './game/world';
+import { SaveState, dayIndex, deserialize, newState, prestigeState, serialize, ResolvedQuality } from './game/state';
+import * as eco from './game/economy';
+import { Renderer } from './render/renderer';
+import { Overlay } from './render/overlay';
+import { Input } from './core/input';
+import { AudioService } from './services/audio';
+import { createAds, RewardedAds } from './services/ads';
+import { analytics } from './services/analytics';
+import { fmt, resolveLanguage, setLanguage, t } from './services/i18n';
+import { BonusId, UI } from './ui/ui';
+
+const VERSION = '0.1.0';
+const STEP = 1 / 60;
+const QUALITY_STEPS: ResolvedQuality[] = ['high', 'medium', 'low'];
+
+class Game {
+  world!: World;
+  renderer!: Renderer;
+  overlay!: Overlay;
+  input!: Input;
+  ui!: UI;
+  ads!: RewardedAds;
+  readonly audio = new AudioService();
+  private pauseReasons = new Set<string>();
+  private acc = 0;
+  private payTick = 0;
+  private payNote = 0;
+  private last = 0;
+  private lastRender = 0;
+  private saveT = 0;
+  private prevBlob: string | null = null;
+  private fpsFrames = 0;
+  private fpsTime = 0;
+  private fpsAvg = 60;
+  private idleT = 0;
+  private stuckPulsed = false;
+  private started = false;
+
+  constructor(private platform: PlatformService) {}
+
+  get s(): SaveState { return this.world.s; }
+  get paused() { return this.pauseReasons.size > 0; }
+
+  async boot() {
+    const blob = await this.platform.loadData().catch(() => '');
+    try { this.prevBlob = blob ? (JSON.parse(blob)?.cur ?? null) : null; } catch { this.prevBlob = null; }
+    const loaded = deserialize(blob);
+    const state = loaded ?? newState();
+    const lang = resolveLanguage(await this.platform.getLanguage(), state.settings.lang);
+    setLanguage(lang);
+
+    const now = Date.now();
+    const offline = loaded ? eco.offlineEarnings(state, now) : { seconds: 0, amount: 0 };
+    this.world = new World(state);
+    if (offline.seconds >= BALANCE.offline.minSeconds) this.world.applyOfflineProduction(offline.seconds);
+
+    const canvas = document.getElementById('scene') as HTMLCanvasElement;
+    this.renderer = new Renderer(canvas, this.world);
+    this.renderer.onCashArrive = () => this.ui?.popMoney();
+    this.overlay = new Overlay(document.getElementById('overlay')!, this.world, this.renderer);
+    this.input = new Input(canvas, (x, y) => this.renderer.screenToGround(x, y));
+    this.ads = createAds(this.platform, ADS_MODE, BALANCE.bonuses.mockAdSeconds, (sec) => this.ui.showMockAd(sec));
+    this.ui = new UI({
+      world: this.world,
+      ads: this.ads,
+      isTouch: () => this.input.device === 'touch',
+      inputMoved: () => this.input.moved,
+      setPaused: (r, on) => this.setPaused(r, on),
+      applySettings: () => { this.applySettings(); this.save(); },
+      setLanguage: (c) => setLanguage(c),
+      resetProgress: () => this.resetProgress(),
+      prestige: () => this.prestige(),
+      activateBonus: (id) => this.activateBonus(id),
+      bonusReadyIn: (id) => this.bonusReadyIn(id),
+      sfx: (n) => this.audio.play(n),
+      platformMuted: () => this.audio.platformMuted,
+      debugStats: () => this.debugStats(),
+      version: VERSION,
+    });
+
+    this.bindSystem();
+    this.onResize();
+    this.applySettings();
+    this.renderer.snapCamera();
+
+    // First interactive frame as early as possible, then report readiness.
+    this.renderer.render(1, 0, 0, null);
+    this.platform.firstFrameReady();
+    this.platform.gameReady();
+    analytics.log('session_start', { returning: !!loaded, platform: this.platform.name });
+
+    if (offline.amount > 0) {
+      analytics.log('offline_offer', { amount: offline.amount, seconds: Math.round(offline.seconds) });
+      this.ui.showOffline(offline.seconds, offline.amount, this.ads.isAvailable('offline2x'), (double) => this.claimOffline(offline.amount, double));
+    }
+    this.started = true;
+    requestAnimationFrame(this.frame);
+  }
+
+  // ---------- platform, pause, input ----------
+  private bindSystem() {
+    window.addEventListener('resize', () => this.onResize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 200));
+    document.addEventListener('visibilitychange', () => this.setPaused('hidden', document.hidden));
+    window.addEventListener('pagehide', () => this.save());
+    this.platform.onPause(() => this.setPaused('platform', true));
+    this.platform.onResume(() => this.setPaused('platform', false));
+    this.audio.setPlatformEnabled(this.platform.isAudioEnabled());
+    this.platform.onAudioEnabledChange((on) => this.audio.setPlatformEnabled(on));
+    // Audio may start only after the first touch or key press.
+    window.addEventListener('user-gesture', () => { this.audio.unlock(); this.audio.applySettings(this.s.settings); });
+
+    this.input.on('KeyU', () => this.ui.toggleUpgrades());
+    this.input.on('Escape', () => this.ui.toggleSettings());
+    this.input.on('KeyM', () => {
+      const st = this.s.settings;
+      const on = !(st.musicOn || st.sfxOn);
+      st.musicOn = on; st.sfxOn = on;
+      this.applySettings();
+      this.ui.toast(on ? t('toast.soundOn') : t('toast.soundOff'));
+    });
+    this.input.onDeviceChange(() => this.ui.renderHint());
+  }
+
+  setPaused(reason: string, on: boolean) {
+    const was = this.paused;
+    if (on) this.pauseReasons.add(reason); else this.pauseReasons.delete(reason);
+    if (this.paused === was) return;
+    if (this.paused) {
+      this.input.reset();
+      this.world.input = { x: 0, z: 0 };
+      if (reason !== 'modal') this.audio.pause();
+      this.save();
+    } else {
+      this.audio.resume();
+      this.last = performance.now(); // no time jump after resume
+      this.acc = 0;
+    }
+  }
+
+  private onResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    this.renderer.resize(w, h);
+    document.documentElement.classList.toggle('portrait', h > w);
+  }
+
+  private resolvedQuality(): ResolvedQuality {
+    const q = this.s.settings.quality;
+    return q === 'auto' ? this.s.settings.autoQuality : q;
+  }
+
+  applySettings() {
+    const st = this.s.settings;
+    const q = this.resolvedQuality();
+    this.renderer.applySettings(st, q);
+    this.world.maxCustomers = q === 'low' ? BALANCE.customers.maxOnScreenLow : BALANCE.customers.maxOnScreen;
+    this.audio.applySettings(st);
+    this.input.joystickMode = st.joystick;
+    this.input.leftHanded = st.leftHanded;
+    this.input.updateFixedStick();
+    const root = document.documentElement.classList;
+    root.toggle('large-text', st.largeText);
+    root.toggle('reduce-motion', st.reduceMotion);
+    root.toggle('left-handed', st.leftHanded);
+  }
+
+  // ---------- main loop ----------
+  private frame = (ts: number) => {
+    requestAnimationFrame(this.frame);
+    const minGap = this.s.settings.fps === 30 ? 1000 / 30 - 2 : 0;
+    if (ts - this.lastRender < minGap) return;
+    const dt = Math.min(0.25, Math.max(0, (ts - (this.last || ts)) / 1000));
+    this.last = ts;
+    this.lastRender = ts;
+
+    if (!this.paused) {
+      this.acc += dt;
+      while (this.acc >= STEP) {
+        this.tick();
+        this.acc -= STEP;
+      }
+      this.saveT += dt;
+      if (this.saveT >= BALANCE.save.autosaveSeconds) { this.saveT = 0; this.save(); }
+      this.checkPacing(dt);
+    }
+    this.flushEvents();
+    const alpha = this.paused ? 1 : this.acc / STEP;
+    const guide = this.guideTarget();
+    this.renderer.render(alpha, this.paused ? 0 : dt, ts / 1000, guide);
+    if (this.world.paying && !this.paused) {
+      this.payTick += dt;
+      if (this.payTick > 0.07) { this.payTick = 0; this.audio.play('tick', this.payNote++); }
+    } else { this.payTick = 0; this.payNote = 0; }
+    this.overlay.update(dt, ts / 1000, this.s.tutorial < 4 ? guide : null);
+    this.ui.update(dt, ts);
+    this.measureFps(dt);
+  };
+
+  private tick() {
+    const v = this.input.read();
+    let x = (v.x + v.y) / Math.SQRT2;
+    let z = (-v.x + v.y) / Math.SQRT2;
+    const mt = this.input.mouseTarget;
+    if (mt && !x && !z) {
+      const p = this.world.player;
+      const dx = mt.x - p.x, dz = mt.z - p.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.15) { x = dx / d * Math.min(1, d); z = dz / d * Math.min(1, d); this.input.moved = true; }
+    }
+    this.world.input = { x, z };
+    this.world.step(STEP);
+  }
+
+  private flushEvents() {
+    const w = this.world;
+    const events = w.events;
+    if (!events.length) return;
+    w.events = [];
+    for (const e of events) {
+      this.renderer.handle(e);
+      this.onEvent(e);
+    }
+  }
+
+  private vibrate(ms: number) {
+    if (this.s.settings.vibration && this.input.device === 'touch' && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(ms);
+  }
+
+  private onEvent(e: GameEvent) {
+    const w = this.world;
+    switch (e.type) {
+      case 'collect':
+        if (e.actor === w.player) { this.audio.play('pop', e.stack - 1); this.vibrate(8); analytics.once('funnel_first_collect', { t: Math.round(this.s.playTime) }); }
+        break;
+      case 'sale':
+        this.audio.play('coin');
+        this.overlay.floatText(`+${fmt(e.amount)}`, LAYOUT.entities.register.x, 1.6, LAYOUT.entities.register.z);
+        if (e.tip > 0) this.overlay.floatText(`${t('ui.tip')} +${fmt(e.tip)}`, e.x, 2.3, e.z, 'float-tip');
+        if (e.combo >= 3) this.overlay.floatText(`🔥 ${t('ui.combo', { n: e.combo })}`, e.x, 2.9, e.z, 'float-combo');
+        analytics.once('funnel_first_sale', { t: Math.round(this.s.playTime) });
+        break;
+      case 'cash':
+        this.audio.play('coin');
+        if (e.fromPet) this.audio.play('bark');
+        this.vibrate(12);
+        this.overlay.floatText(`+${fmt(e.amount)}`, e.x, 2.0, e.z, 'float-money big');
+        break;
+      case 'zone':
+        this.audio.play('buy');
+        this.vibrate(35);
+        analytics.log('zone_buy', { id: e.id, t: Math.round(this.s.playTime) });
+        analytics.once('funnel_first_purchase', { t: Math.round(this.s.playTime) });
+        this.audio.layers = this.s.zoneIndex >= 5 ? 3 : this.s.zoneIndex >= 2 ? 2 : 1;
+        this.save();
+        break;
+      case 'hire':
+        this.audio.play('hire');
+        analytics.log('helper_hire', { role: e.role });
+        analytics.once('funnel_first_helper', { t: Math.round(this.s.playTime) });
+        this.save();
+        break;
+      case 'upgrade':
+        analytics.log('upgrade_buy', { key: e.key, level: this.s.upgrades[e.key] });
+        break;
+      case 'customerLeft':
+        if (!e.happy) this.audio.play('sad');
+        break;
+      case 'comboLost':
+        if (e.combo >= 3) this.overlay.floatText(t('ui.comboLost'), e.x, 2.6, e.z, 'float-lost');
+        break;
+      case 'questReady':
+        this.audio.play('buy');
+        this.vibrate(20);
+        break;
+      case 'questClaim': {
+        analytics.log('quest_claim', { n: this.s.questsDone });
+        const el = document.querySelector('.quest');
+        const r = el?.getBoundingClientRect();
+        if (r) this.ui.flyCoins(r.left + r.width / 2, r.top + r.height / 2, 7);
+        this.save();
+        break;
+      }
+      case 'feed': {
+        const tr = w.trough(w.producers.get(e.producer)!);
+        if (Math.hypot(tr.x - w.player.x, tr.z - w.player.z) < 5) this.audio.play('feed');
+        break;
+      }
+      case 'drop':
+        // Only the player's own actions click, so helpers do not flood the mix.
+        if (e.actor === w.player) {
+          this.audio.play(e.target === 'machine' ? 'machine' : e.target === 'board' ? 'order' : 'place', e.n);
+          this.vibrate(6);
+        }
+        break;
+      case 'trash':
+        this.audio.play('trash');
+        this.vibrate(10);
+        break;
+      case 'hungry': {
+        const p = w.producers.get(e.producer)!;
+        this.audio.play('hungry');
+        this.overlay.floatText(t('ui.hungry'), p.rect.x, 2.2, p.rect.z, 'float-lost');
+        break;
+      }
+      case 'truckArrive':
+        this.audio.play('horn');
+        this.overlay.floatText(t('ui.truckArrive'), LAYOUT.truck.x, 2.8, LAYOUT.truck.z, 'float-combo');
+        break;
+      case 'truckDone':
+        this.audio.play('fanfare');
+        this.vibrate(30);
+        this.overlay.floatText(`${t('ui.truckDone')} +${fmt(e.amount)}`, e.x, 2.8, e.z, 'float-money big');
+        this.save();
+        break;
+      case 'truckLeft':
+        this.audio.play('sad');
+        this.overlay.floatText(t('ui.truckLeft'), e.x, 2.6, e.z, 'float-lost');
+        break;
+      case 'golden':
+        this.audio.play('golden');
+        this.vibrate(30);
+        this.overlay.floatText(`⭐ ${t('ui.golden')} +${fmt(e.amount)}`, e.x, 2.4, e.z, 'float-golden');
+        this.save();
+        break;
+      case 'goldenGrown': {
+        const p = w.producers.get(e.producer)!;
+        this.overlay.floatText(`⭐ ${t('ui.goldenGrown')}`, p.rect.x, 2.0, p.rect.z, 'float-golden');
+        break;
+      }
+      case 'weather':
+        if (e.weather === 'rain') this.audio.play('rain');
+        this.overlay.floatText(t(`weather.${e.weather}Hint`), w.player.x, 2.6, w.player.z, 'float-combo');
+        break;
+      case 'season':
+        this.audio.play('fanfare');
+        this.ui.toast(`${t(`season.${e.season}Icon`)} ${t('ui.seasonNow', { s: t(`season.${e.season}`) })}`);
+        break;
+      case 'pestArrive':
+        this.audio.play('caw');
+        this.overlay.floatText(t(e.kind === 'crow' ? 'ui.crowCame' : 'ui.rabbitCame'), e.x, 2.2, e.z, 'float-lost');
+        break;
+      case 'pestScared':
+        this.audio.play('scare');
+        this.overlay.floatText(t('ui.scared'), e.x, 1.8, e.z, 'float-tip');
+        break;
+      case 'pestAte':
+        this.audio.play('sad');
+        this.overlay.floatText(t('ui.pestAte', { n: e.lost }), e.x, 2.2, e.z, 'float-lost');
+        break;
+      case 'petGrab':
+        this.audio.play('bark');
+        break;
+      case 'orderNew':
+        break;
+      case 'orderExpired':
+        this.overlay.floatText(t('ui.orderExpired'), LAYOUT.entities.board.x, 2.4, LAYOUT.entities.board.z, 'float-lost');
+        break;
+      case 'orderDone':
+        this.audio.play('order');
+        this.vibrate(25);
+        this.overlay.floatText(`💎+${e.crystals}  +${fmt(e.coins)}`, e.x, 2.6, e.z, 'float-golden');
+        this.ui.refreshHud();
+        this.save();
+        break;
+      case 'achievementReady':
+        this.audio.play('achievement');
+        this.ui.toast(`🏆 ${t('ui.achReady')}: ${t(`ach.${e.id}`)}`);
+        break;
+      case 'achievement':
+        this.audio.play('buy');
+        this.save();
+        break;
+      case 'special':
+        this.overlay.floatText(t(e.kind === 'gourmet' ? 'ui.gourmetCame' : 'ui.grannyCame'), e.x, 2.4, e.z, 'float-combo');
+        break;
+      case 'craft': {
+        const m = w.machines.get(e.machine)!;
+        if (Math.hypot(m.rect.x - w.player.x, m.rect.z - w.player.z) < 6) this.audio.play('craft');
+        break;
+      }
+      default: break;
+    }
+  }
+
+  /** Where the ground arrow (and, during onboarding, the hand) points. */
+  private guideTarget(): Vec2 | null {
+    const w = this.world;
+    const s = this.s;
+    const zone = w.currentZone;
+    const zoneTarget = zone && s.money >= w.zoneLeft ? w.zoneRect(zone) : null;
+    switch (s.tutorial) {
+      case 0: return zone ? w.zoneRect(zone) : null;
+      case 1: return LAYOUT.entities.plot_tomato;
+      case 2: return w.player.stack.length ? w.stalls.get('tomato')!.front : LAYOUT.entities.plot_tomato;
+      case 3: return w.register.pile > 0 ? LAYOUT.entities.register : null;
+      default:
+        if (zoneTarget) return zoneTarget;
+        if (w.sinceLastPurchase > BALANCE.pacing.stuckHintSeconds && w.register.pile > 0) return LAYOUT.entities.register;
+        return null;
+    }
+  }
+
+  private checkPacing(dt: number) {
+    const w = this.world;
+    // Stuck for a while: point at the money and offer a boost.
+    if (w.sinceLastPurchase > BALANCE.pacing.stuckHintSeconds && !this.stuckPulsed) {
+      this.stuckPulsed = true;
+      this.ui.pulseBonus();
+      analytics.log('stuck_hint');
+    }
+    if (w.sinceLastPurchase < 1) this.stuckPulsed = false;
+    // Daily bonus: no free money while the farm is starting up, and never while the player is busy.
+    this.idleT = w.player.moving ? 0 : this.idleT + dt;
+    if (this.idleT > 1.5 && this.s.zoneIndex >= BALANCE.quests.firstAfterZone + 2 && !this.ui.modalOpen && this.ui.dailyDue()) this.offerDaily();
+  }
+
+  private offerDaily() {
+    const d = this.s.daily;
+    const today = dayIndex(Date.now());
+    const day = d.lastClaimDay === today - 1 ? d.streak % BALANCE.daily.rewards.length : 0;
+    analytics.log('daily_offer', { day });
+    this.ui.showDaily(day, () => {
+      const amount = eco.dailyReward(day);
+      this.world.addMoney(amount);
+      d.streak = day + 1;
+      d.lastClaimDay = today;
+      this.audio.play('fanfare');
+      this.overlay.floatText(`+${fmt(amount)}`, this.world.player.x, 2, this.world.player.z, 'float-money big');
+      analytics.log('daily_claim', { day, amount });
+      this.save();
+    });
+  }
+
+  // ---------- bonuses ----------
+  bonusReadyIn(id: BonusId): number {
+    const at = this.s.cooldowns[id] ?? 0;
+    const B = BALANCE.bonuses;
+    const max = id === 'wheel' ? B.wheel.cooldown : B[id].duration + B[id].cooldown;
+    // Clock moved back: never wait longer than one full cooldown.
+    const left = Math.min((at - Date.now()) / 1000, max);
+    return Math.max(0, left);
+  }
+
+  async activateBonus(id: BonusId) {
+    if (this.bonusReadyIn(id) > 0) return;
+    analytics.log('bonus_accept', { id });
+    if (!this.ads.isAvailable(id)) { this.ui.toast(t('toast.adUnavailable')); return; }
+    const { rewarded } = await this.ads.show(id);
+    if (!rewarded) { this.ui.toast(t('toast.adNoReward')); return; }
+    const B = BALANCE.bonuses;
+    if (id === 'wheel') {
+      this.s.cooldowns.wheel = Date.now() + B.wheel.cooldown * 1000;
+      this.ui.close();
+      this.spinWheel();
+      return;
+    }
+    this.s.active[id] = B[id].duration;
+    this.s.cooldowns[id] = Date.now() + (B[id].duration + B[id].cooldown) * 1000;
+    this.audio.play('fanfare');
+    this.ui.close();
+    this.save();
+  }
+
+  private spinWheel() {
+    const rate = Math.max(1, eco.incomePerSec(this.s));
+    const small = Math.max(50, Math.round(rate * 60));
+    const mid = Math.max(120, Math.round(rate * 180));
+    const big = Math.max(300, Math.round(rate * 420));
+    const prizes = [
+      { label: `🪙${fmt(small)}`, apply: () => this.world.addMoney(small) },
+      { label: '⚡', apply: () => { this.s.active.superSpeed = 60; } },
+      { label: `🪙${fmt(mid)}`, apply: () => this.world.addMoney(mid) },
+      { label: '🧑‍🌾', apply: () => { this.s.active.tempHelper = 180; } },
+      { label: 'x2', apply: () => { this.s.active.income2x = 60; } },
+      { label: `🪙${fmt(big)}`, apply: () => this.world.addMoney(big) },
+    ];
+    const weights = [30, 15, 20, 12, 15, 8];
+    this.ui.showWheel(prizes.map((p) => p.label), () => {
+      let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+      let i = 0;
+      while ((r -= weights[i]) > 0) i++;
+      return i;
+    }, (i) => {
+      prizes[i].apply();
+      this.audio.play('fanfare');
+      analytics.log('wheel_prize', { i });
+      this.save();
+    });
+  }
+
+  private async claimOffline(amount: number, double: boolean): Promise<boolean> {
+    if (double) {
+      const { rewarded } = await this.ads.show('offline2x');
+      if (!rewarded) { this.ui.toast(t('toast.adNoReward')); return false; }
+    }
+    const total = double ? amount * 2 : amount;
+    this.world.addMoney(total);
+    this.audio.play(double ? 'fanfare' : 'coin');
+    this.overlay.floatText(`+${fmt(total)}`, this.world.player.x, 2, this.world.player.z, 'float-money big');
+    analytics.log('offline_claim', { amount: total, double });
+    this.s.lastSeen = Date.now();
+    this.save();
+    return true;
+  }
+
+  // ---------- persistence ----------
+  save() {
+    if (!this.started) return;
+    const st = this.world.snapshot();
+    st.lastSeen = Date.now();
+    const blob = serialize(st, this.prevBlob);
+    this.prevBlob = JSON.stringify(st);
+    void this.platform.saveData(blob).catch((e) => this.platform.logError(`save failed: ${e}`));
+    this.platform.sendScore(st.totalEarned);
+  }
+
+  /** "Move to a new farm": a fresh farm with a permanent income multiplier and bonus crystals. */
+  private prestige() {
+    const st = this.world.snapshot();
+    analytics.log('prestige', { n: st.prestige + 1, t: Math.round(st.playTime) });
+    const next = prestigeState(st);
+    this.started = false;
+    void this.platform.saveData(serialize(next, null)).then(() => location.reload());
+  }
+
+  private resetProgress() {
+    analytics.log('progress_reset');
+    const fresh = newState();
+    fresh.settings = { ...this.s.settings };
+    this.started = false;
+    void this.platform.saveData(serialize(fresh, null)).then(() => location.reload());
+  }
+
+  // ---------- quality ----------
+  private measureFps(dt: number) {
+    if (this.paused || dt <= 0) return;
+    this.fpsFrames++;
+    this.fpsTime += dt;
+    if (this.fpsTime < 5) return;
+    this.fpsAvg = this.fpsFrames / this.fpsTime;
+    this.fpsFrames = 0;
+    this.fpsTime = 0;
+    const st = this.s.settings;
+    analytics.log('fps_bucket', { fps: Math.round(this.fpsAvg / 5) * 5 });
+    // Auto steps down one level when below 45 (or 27 under a 30 FPS cap); never up on its own.
+    const threshold = st.fps === 60 ? 45 : 27;
+    if (st.quality === 'auto' && this.fpsAvg < threshold) {
+      const i = QUALITY_STEPS.indexOf(st.autoQuality);
+      if (i < QUALITY_STEPS.length - 1) {
+        st.autoQuality = QUALITY_STEPS[i + 1];
+        analytics.log('auto_quality_down', { to: st.autoQuality, fps: Math.round(this.fpsAvg) });
+        this.applySettings();
+      }
+    }
+  }
+
+  private debugStats(): string {
+    const s = this.s;
+    const rate = eco.incomePerSec(s);
+    const z = this.world.currentZone;
+    const need = z ? Math.max(0, this.world.zoneLeft - s.money) : 0;
+    return [
+      `income/s ≈ ${rate.toFixed(2)}`,
+      z ? `next ${z.id}: ${need > 0 ? `${Math.ceil(need / Math.max(rate, 0.01))}s` : 'ready'}` : 'all zones built',
+      `fps ${this.fpsAvg.toFixed(0)} · calls ${this.renderer.drawCalls}`,
+      `play ${Math.round(s.playTime)}s · customers ${this.world.customers.length} · helpers ${this.world.helpers.length}`,
+    ].join('\n');
+  }
+}
+
+const game = new Game(createPlatform());
+void game.boot();
+if (DEBUG_ECONOMY) (window as unknown as { game: Game }).game = game;
