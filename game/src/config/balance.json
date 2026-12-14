@@ -64,7 +64,7 @@
     "saladbar":    { "inputs": { "tomato": 1, "cucumber": 1, "cabbage": 1 }, "output": "salad", "cycle": 10, "inputCap": 3, "outputCap": 6 }
   },
   "stalls": { "slots": 6, "customerSlots": 2 },
-  "player": { "speed": 4.8, "stack": 3, "transferInterval": 0.11, "pickupRadius": 0.95 },
+  "player": { "speed": 4.2, "stack": 3, "transferInterval": 0.11, "pickupRadius": 0.95 },
   "customers": {
     "interval": 8,
     "stallDemandBonus": 0.25,

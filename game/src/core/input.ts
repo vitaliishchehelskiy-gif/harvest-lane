@@ -104,7 +104,10 @@ export class Input {
     // Full speed at ~half the radius: short thumb swipes on phones should not crawl.
     const m = Math.min(1, d / (this.radius * 0.5));
     const k = Math.max(m, 0.6);
-    this.stickVec = d < 6 ? { x: 0, y: 0 } : { x: (dx / Math.max(d, 1e-3)) * k, y: (dy / Math.max(d, 1e-3)) * k };
+    // dx/dy are clamped to the radius: normalise by their own length, not the raw finger distance,
+    // or dragging past the rim would slow the player down.
+    const l = Math.max(Math.hypot(dx, dy), 1e-3);
+    this.stickVec = d < 6 ? { x: 0, y: 0 } : { x: (dx / l) * k, y: (dy / l) * k };
   }
 
   private onMove = (e: PointerEvent) => {
