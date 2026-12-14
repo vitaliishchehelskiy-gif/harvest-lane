@@ -1317,13 +1317,14 @@ export class Renderer {
 
   private updateCamera(dt: number) {
     const p = this.world.player;
-    const lead = this.reduceMotion ? 0.6 : 1.3;
+    // A small lead only: a big one makes the camera outrun the player, so walking looks sluggish.
+    const lead = this.reduceMotion ? 0.2 : 0.45;
     this.camLead.x += ((p.moving ? p.dirX * lead : 0) - this.camLead.x) * Math.min(1, dt * 2.5);
     this.camLead.y += ((p.moving ? p.dirZ * lead : 0) - this.camLead.y) * Math.min(1, dt * 2.5);
     const b = this.world.bounds;
     const tx = Math.min(Math.max(p.x + this.camLead.x, b.minX + 3), b.maxX - 3);
     const tz = Math.min(Math.max(p.z + this.camLead.y, b.minZ + 2), b.maxZ - 3);
-    const k = Math.min(1, dt * 5);
+    const k = Math.min(1, dt * 9);
     this.camTarget.x += (tx - this.camTarget.x) * k;
     this.camTarget.z += (tz - this.camTarget.z) * k;
     let sx = 0, sz = 0;
