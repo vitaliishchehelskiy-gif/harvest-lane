@@ -316,7 +316,7 @@ export class UI {
   /** Harvest contest card: goal, progress and the clock. */
   private renderContest() {
     const c = this.w.s.contest;
-    const html = c ? `<small>🏆 ${t('ui.contest')} · ${fmtTime(c.time)}<em>${c.progress}/${c.goal}</em></small><div class="row"><b>${t('ui.contestGoal', { n: c.goal, icon: ICON[c.item] })}</b><span>💎 ${BALANCE.contest.crystals}</span></div><i class="bar"><i style="width:${Math.min(100, (c.progress / c.goal) * 100).toFixed(0)}%"></i></i>` : '';
+    const html = c ? `<small>🏆 ${fmtTime(c.time)}<em>${c.progress}/${c.goal}</em></small><div class="row"><b>${t('ui.contestGoal', { n: c.goal, icon: ICON[c.item] })}</b><span>💎 ${BALANCE.contest.crystals}</span></div><i class="bar"><i style="width:${Math.min(100, (c.progress / c.goal) * 100).toFixed(0)}%"></i></i>` : '';
     if (html === this.contestHtml) return;
     this.contestHtml = html;
     this.contestEl.style.display = html ? '' : 'none';
