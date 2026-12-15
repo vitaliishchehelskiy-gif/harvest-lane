@@ -1,72 +1,412 @@
 {
   "version": 1,
-  "flags": { "ADS_ENABLED": true, "DEBUG_ECONOMY": false },
+  "flags": {
+    "ADS_ENABLED": true,
+    "DEBUG_ECONOMY": false
+  },
   "items": {
-    "tomato":      { "price": 4,  "category": "veg",   "color": "#e8453c" },
-    "corn":        { "price": 6,  "category": "veg",   "color": "#f5c531" },
-    "egg":         { "price": 5,  "category": "dairy", "color": "#fff4dc" },
-    "milk":        { "price": 12, "category": "dairy", "color": "#e9f3ff" },
-    "truffle":     { "price": 21, "category": "veg",   "color": "#6b4a3a" },
-    "juice":       { "price": 18, "category": "food",  "color": "#ff8a2a" },
-    "cheese":      { "price": 34, "category": "dairy", "color": "#ffcf4a" },
-    "pie":         { "price": 16, "category": "food",  "color": "#c9783a" },
-    "honey":       { "price": 24, "category": "food",  "color": "#f2a81d" },
-    "apple":       { "price": 18, "category": "veg",   "color": "#e5352b" },
-    "cider":       { "price": 46, "category": "food",  "color": "#e9b03c" },
-    "icecream":    { "price": 64, "category": "dairy", "color": "#ffd6e6" },
-    "wheat":       { "price": 8,  "category": "veg",   "color": "#e8c35a" },
-    "flour":       { "price": 14, "category": "food",  "color": "#f6efe2" },
-    "bread":       { "price": 52, "category": "food",  "color": "#c8873e" },
-    "pumpkin":     { "price": 44, "category": "veg",   "color": "#f08a24" },
-    "gingerbread": { "price": 80, "category": "food",  "color": "#b8692e" },
-    "fish":        { "price": 36, "category": "sea",   "color": "#8fb8d8" },
-    "smoked":      { "price": 92, "category": "sea",   "color": "#c27a3a" },
-    "carrot":      { "price": 9,   "category": "veg",  "color": "#f28a2a" },
-    "potato":      { "price": 13,  "category": "veg",  "color": "#c9a06a" },
-    "chips":       { "price": 36,  "category": "food", "color": "#f5c542" },
-    "cucumber":    { "price": 20,  "category": "veg",  "color": "#4fa83a" },
-    "pickles":     { "price": 58,  "category": "food", "color": "#7fa83a" },
-    "strawberry":  { "price": 30,  "category": "veg",  "color": "#e8304a" },
-    "jam":         { "price": 76,  "category": "food", "color": "#c8283e" },
-    "cabbage":     { "price": 40,  "category": "veg",  "color": "#9fd86a" },
-    "salad":       { "price": 140, "category": "food", "color": "#6cc04a" },
-    "burger":      { "price": 330, "category": "food", "color": "#d98a3a" }
+    "tomato": {
+      "price": 4,
+      "category": "veg",
+      "color": "#e8453c"
+    },
+    "corn": {
+      "price": 6,
+      "category": "veg",
+      "color": "#f5c531"
+    },
+    "egg": {
+      "price": 5,
+      "category": "dairy",
+      "color": "#fff4dc"
+    },
+    "milk": {
+      "price": 12,
+      "category": "dairy",
+      "color": "#e9f3ff"
+    },
+    "truffle": {
+      "price": 21,
+      "category": "veg",
+      "color": "#6b4a3a"
+    },
+    "juice": {
+      "price": 18,
+      "category": "food",
+      "color": "#ff8a2a"
+    },
+    "cheese": {
+      "price": 34,
+      "category": "dairy",
+      "color": "#ffcf4a"
+    },
+    "pie": {
+      "price": 16,
+      "category": "food",
+      "color": "#c9783a"
+    },
+    "honey": {
+      "price": 24,
+      "category": "food",
+      "color": "#f2a81d"
+    },
+    "apple": {
+      "price": 18,
+      "category": "veg",
+      "color": "#e5352b"
+    },
+    "cider": {
+      "price": 46,
+      "category": "food",
+      "color": "#e9b03c"
+    },
+    "icecream": {
+      "price": 64,
+      "category": "dairy",
+      "color": "#ffd6e6"
+    },
+    "wheat": {
+      "price": 8,
+      "category": "veg",
+      "color": "#e8c35a"
+    },
+    "flour": {
+      "price": 14,
+      "category": "food",
+      "color": "#f6efe2"
+    },
+    "bread": {
+      "price": 52,
+      "category": "food",
+      "color": "#c8873e"
+    },
+    "pumpkin": {
+      "price": 44,
+      "category": "veg",
+      "color": "#f08a24"
+    },
+    "gingerbread": {
+      "price": 80,
+      "category": "food",
+      "color": "#b8692e"
+    },
+    "fish": {
+      "price": 36,
+      "category": "sea",
+      "color": "#8fb8d8"
+    },
+    "smoked": {
+      "price": 92,
+      "category": "sea",
+      "color": "#c27a3a"
+    },
+    "carrot": {
+      "price": 9,
+      "category": "veg",
+      "color": "#f28a2a"
+    },
+    "potato": {
+      "price": 13,
+      "category": "veg",
+      "color": "#c9a06a"
+    },
+    "chips": {
+      "price": 36,
+      "category": "food",
+      "color": "#f5c542"
+    },
+    "cucumber": {
+      "price": 20,
+      "category": "veg",
+      "color": "#4fa83a"
+    },
+    "pickles": {
+      "price": 58,
+      "category": "food",
+      "color": "#7fa83a"
+    },
+    "strawberry": {
+      "price": 30,
+      "category": "veg",
+      "color": "#e8304a"
+    },
+    "jam": {
+      "price": 76,
+      "category": "food",
+      "color": "#c8283e"
+    },
+    "cabbage": {
+      "price": 40,
+      "category": "veg",
+      "color": "#9fd86a"
+    },
+    "salad": {
+      "price": 140,
+      "category": "food",
+      "color": "#6cc04a"
+    },
+    "burger": {
+      "price": 330,
+      "category": "food",
+      "color": "#d98a3a"
+    }
   },
   "producers": {
-    "plot_tomato": { "product": "tomato",  "cycle": 6,  "cap": 3, "plant": true },
-    "plot_corn":   { "product": "corn",    "cycle": 8,  "cap": 3, "plant": true },
-    "coop":        { "product": "egg",     "cycle": 7,  "cap": 3, "feed": ["corn"],           "perFeed": 3, "feedCap": 4 },
-    "cow":         { "product": "milk",    "cycle": 12, "cap": 3, "feed": ["corn", "tomato", "carrot"], "perFeed": 2, "feedCap": 4 },
-    "pig":         { "product": "truffle", "cycle": 18, "cap": 3, "feed": ["tomato", "corn", "potato"], "perFeed": 2, "feedCap": 4 },
-    "apiary":      { "product": "honey",   "cycle": 13, "cap": 3 },
-    "orchard":     { "product": "apple",   "cycle": 9,  "cap": 3, "plant": true },
-    "field":       { "product": "wheat",   "cycle": 6,  "cap": 3, "plant": true },
-    "patch":       { "product": "pumpkin", "cycle": 9,  "cap": 3, "plant": true, "season": "autumn" },
-    "pier":        { "product": "fish",    "cycle": 10, "cap": 3 },
-    "plot_carrot":     { "product": "carrot",     "cycle": 7,  "cap": 3, "plant": true },
-    "plot_potato":     { "product": "potato",     "cycle": 8,  "cap": 3, "plant": true },
-    "plot_cucumber":   { "product": "cucumber",   "cycle": 9,  "cap": 3, "plant": true },
-    "plot_strawberry": { "product": "strawberry", "cycle": 10, "cap": 3, "plant": true },
-    "plot_cabbage":    { "product": "cabbage",    "cycle": 11, "cap": 3, "plant": true }
+    "plot_tomato": {
+      "product": "tomato",
+      "cycle": 6,
+      "cap": 3,
+      "plant": true
+    },
+    "plot_corn": {
+      "product": "corn",
+      "cycle": 8,
+      "cap": 3,
+      "plant": true
+    },
+    "coop": {
+      "product": "egg",
+      "cycle": 7,
+      "cap": 3,
+      "feed": [
+        "corn"
+      ],
+      "perFeed": 3,
+      "feedCap": 4
+    },
+    "cow": {
+      "product": "milk",
+      "cycle": 12,
+      "cap": 3,
+      "feed": [
+        "corn",
+        "tomato",
+        "carrot"
+      ],
+      "perFeed": 2,
+      "feedCap": 4
+    },
+    "pig": {
+      "product": "truffle",
+      "cycle": 18,
+      "cap": 3,
+      "feed": [
+        "tomato",
+        "corn",
+        "potato"
+      ],
+      "perFeed": 2,
+      "feedCap": 4
+    },
+    "apiary": {
+      "product": "honey",
+      "cycle": 13,
+      "cap": 3
+    },
+    "orchard": {
+      "product": "apple",
+      "cycle": 9,
+      "cap": 3,
+      "plant": true
+    },
+    "field": {
+      "product": "wheat",
+      "cycle": 6,
+      "cap": 3,
+      "plant": true
+    },
+    "patch": {
+      "product": "pumpkin",
+      "cycle": 9,
+      "cap": 3,
+      "plant": true,
+      "season": "autumn"
+    },
+    "pier": {
+      "product": "fish",
+      "cycle": 10,
+      "cap": 3
+    },
+    "plot_carrot": {
+      "product": "carrot",
+      "cycle": 7,
+      "cap": 3,
+      "plant": true
+    },
+    "plot_potato": {
+      "product": "potato",
+      "cycle": 8,
+      "cap": 3,
+      "plant": true
+    },
+    "plot_cucumber": {
+      "product": "cucumber",
+      "cycle": 9,
+      "cap": 3,
+      "plant": true
+    },
+    "plot_strawberry": {
+      "product": "strawberry",
+      "cycle": 10,
+      "cap": 3,
+      "plant": true
+    },
+    "plot_cabbage": {
+      "product": "cabbage",
+      "cycle": 11,
+      "cap": 3,
+      "plant": true
+    }
   },
   "machines": {
-    "blender":     { "inputs": { "tomato": 3 },             "output": "juice",       "cycle": 4,  "inputCap": 9, "outputCap": 6 },
-    "cheese":      { "inputs": { "milk": 2 },               "output": "cheese",      "cycle": 8,  "inputCap": 6, "outputCap": 6 },
-    "oven":        { "inputs": { "corn": 1, "egg": 1 },     "output": "pie",         "cycle": 10, "inputCap": 4, "outputCap": 6 },
-    "press":       { "inputs": { "apple": 2 },              "output": "cider",       "cycle": 8,  "inputCap": 6, "outputCap": 6 },
-    "creamery":    { "inputs": { "honey": 1, "milk": 1 },   "output": "icecream",    "cycle": 9,  "inputCap": 4, "outputCap": 6 },
-    "mill":        { "inputs": { "wheat": 2 },              "output": "flour",       "cycle": 5,  "inputCap": 8, "outputCap": 6 },
-    "bakery":      { "inputs": { "flour": 1 },              "output": "bread",       "cycle": 8,  "inputCap": 4, "outputCap": 6 },
-    "gingerhouse": { "inputs": { "flour": 1, "honey": 1 },  "output": "gingerbread", "cycle": 9,  "inputCap": 4, "outputCap": 6, "season": "winter" },
-    "smokehouse":  { "inputs": { "fish": 2 },               "output": "smoked",      "cycle": 10, "inputCap": 6, "outputCap": 6 },
-    "fryer":       { "inputs": { "potato": 2 },             "output": "chips",       "cycle": 6,  "inputCap": 8, "outputCap": 6 },
-    "pickler":     { "inputs": { "cucumber": 2 },           "output": "pickles",     "cycle": 8,  "inputCap": 6, "outputCap": 6 },
-    "jamkitchen":  { "inputs": { "strawberry": 2 },         "output": "jam",         "cycle": 9,  "inputCap": 6, "outputCap": 6 },
-    "saladbar":    { "inputs": { "tomato": 1, "cucumber": 1, "cabbage": 1 }, "output": "salad", "cycle": 10, "inputCap": 3, "outputCap": 6 },
-    "grill":       { "inputs": { "bread": 1, "cheese": 1, "salad": 1 }, "output": "burger", "cycle": 12, "inputCap": 3, "outputCap": 6 }
+    "blender": {
+      "inputs": {
+        "tomato": 3
+      },
+      "output": "juice",
+      "cycle": 4,
+      "inputCap": 9,
+      "outputCap": 6
+    },
+    "cheese": {
+      "inputs": {
+        "milk": 2
+      },
+      "output": "cheese",
+      "cycle": 8,
+      "inputCap": 6,
+      "outputCap": 6
+    },
+    "oven": {
+      "inputs": {
+        "corn": 1,
+        "egg": 1
+      },
+      "output": "pie",
+      "cycle": 10,
+      "inputCap": 4,
+      "outputCap": 6
+    },
+    "press": {
+      "inputs": {
+        "apple": 2
+      },
+      "output": "cider",
+      "cycle": 8,
+      "inputCap": 6,
+      "outputCap": 6
+    },
+    "creamery": {
+      "inputs": {
+        "honey": 1,
+        "milk": 1
+      },
+      "output": "icecream",
+      "cycle": 9,
+      "inputCap": 4,
+      "outputCap": 6
+    },
+    "mill": {
+      "inputs": {
+        "wheat": 2
+      },
+      "output": "flour",
+      "cycle": 5,
+      "inputCap": 8,
+      "outputCap": 6
+    },
+    "bakery": {
+      "inputs": {
+        "flour": 1
+      },
+      "output": "bread",
+      "cycle": 8,
+      "inputCap": 4,
+      "outputCap": 6
+    },
+    "gingerhouse": {
+      "inputs": {
+        "flour": 1,
+        "honey": 1
+      },
+      "output": "gingerbread",
+      "cycle": 9,
+      "inputCap": 4,
+      "outputCap": 6,
+      "season": "winter"
+    },
+    "smokehouse": {
+      "inputs": {
+        "fish": 2
+      },
+      "output": "smoked",
+      "cycle": 10,
+      "inputCap": 6,
+      "outputCap": 6
+    },
+    "fryer": {
+      "inputs": {
+        "potato": 2
+      },
+      "output": "chips",
+      "cycle": 6,
+      "inputCap": 8,
+      "outputCap": 6
+    },
+    "pickler": {
+      "inputs": {
+        "cucumber": 2
+      },
+      "output": "pickles",
+      "cycle": 8,
+      "inputCap": 6,
+      "outputCap": 6
+    },
+    "jamkitchen": {
+      "inputs": {
+        "strawberry": 2
+      },
+      "output": "jam",
+      "cycle": 9,
+      "inputCap": 6,
+      "outputCap": 6
+    },
+    "saladbar": {
+      "inputs": {
+        "tomato": 1,
+        "cucumber": 1,
+        "cabbage": 1
+      },
+      "output": "salad",
+      "cycle": 10,
+      "inputCap": 3,
+      "outputCap": 6
+    },
+    "grill": {
+      "inputs": {
+        "bread": 1,
+        "cheese": 1,
+        "salad": 1
+      },
+      "output": "burger",
+      "cycle": 12,
+      "inputCap": 3,
+      "outputCap": 6
+    }
   },
-  "stalls": { "slots": 6, "customerSlots": 2 },
-  "player": { "speed": 4.2, "stack": 3, "transferInterval": 0.11, "pickupRadius": 0.95 },
+  "stalls": {
+    "slots": 6,
+    "customerSlots": 2,
+    "capStep": 2,
+    "capMaxLevel": 6,
+    "capGrowth": 1.6
+  },
+  "player": {
+    "speed": 4.2,
+    "stack": 3,
+    "transferInterval": 0.11,
+    "pickupRadius": 0.95
+  },
   "customers": {
     "interval": 8,
     "stallDemandBonus": 0.25,
@@ -85,20 +425,44 @@
     "maxOnScreen": 14,
     "maxOnScreenLow": 9,
     "speed": 2.2,
-    "checkoutTime": 1.0,
+    "checkoutTime": 1,
     "checkoutTimeCashier": 0.35
   },
-  "special": { "fromZone": 8, "gourmetChance": 0.05, "grannyChance": 0.07, "gourmetCount": 5, "gourmetMult": 2, "grannyTip": 3, "minGourmetPrice": 12 },
+  "special": {
+    "fromZone": 8,
+    "gourmetChance": 0.05,
+    "grannyChance": 0.07,
+    "gourmetCount": 5,
+    "gourmetMult": 2,
+    "grannyTip": 3,
+    "minGourmetPrice": 12
+  },
   "helpers": {
     "maxOnScreen": 6,
-    "speed": 3.0,
+    "speed": 3,
     "stack": 3,
     "refillThreshold": 0.3,
     "roles": {
-      "farmer":   { "hireCost": 320,  "color": "#ff8a3d", "unlockAfterZone": "shelf_egg" },
-      "seller":   { "hireCost": 1600, "color": "#25b5a5", "unlockAfterZone": "cashier" },
-      "cashier":  { "hireCost": 1200, "color": "#ff7bb0", "unlockAfterZone": "board" },
-      "operator": { "hireCost": 3900, "color": "#8b6cff", "unlockAfterZone": "cheese" }
+      "farmer": {
+        "hireCost": 320,
+        "color": "#ff8a3d",
+        "unlockAfterZone": "shelf_egg"
+      },
+      "seller": {
+        "hireCost": 1600,
+        "color": "#25b5a5",
+        "unlockAfterZone": "cashier"
+      },
+      "cashier": {
+        "hireCost": 1200,
+        "color": "#ff7bb0",
+        "unlockAfterZone": "board"
+      },
+      "operator": {
+        "hireCost": 3900,
+        "color": "#8b6cff",
+        "unlockAfterZone": "cheese"
+      }
     }
   },
   "upgrades": {
@@ -120,143 +484,843 @@
       "machineCap": 150,
       "price": 60,
       "flow": 80,
-      "offline": 250
+      "offline": 250,
+      "stallCap": 120
     }
   },
   "zones": [
-    { "id": "plot_tomato",       "cost": 10,    "unlocks": ["plot_tomato"] },
-    { "id": "shelf_tomato",      "cost": 15,    "unlocks": ["shelf_tomato"] },
-    { "id": "plot_corn",         "cost": 35,    "unlocks": ["plot_corn"] },
-    { "id": "shelf_corn",        "cost": 55,    "unlocks": ["shelf_corn"] },
-    { "id": "coop",              "cost": 110,   "unlocks": ["coop"] },
-    { "id": "shelf_egg",         "cost": 170,   "unlocks": ["shelf_egg"] },
-    { "id": "farmer",            "cost": 320,   "unlocks": [], "hire": "farmer" },
-    { "id": "blender",           "cost": 480,   "unlocks": ["blender"] },
-    { "id": "shelf_juice",       "cost": 600,   "unlocks": ["shelf_juice"] },
-    { "id": "pet",               "cost": 700,   "unlocks": ["pet"] },
-    { "id": "cow",               "cost": 900,   "unlocks": ["cow"] },
-    { "id": "shelf_milk",        "cost": 1050,  "unlocks": ["shelf_milk"] },
-    { "id": "plot_carrot", "cost": 1080, "unlocks": ["plot_carrot"] },
-    { "id": "shelf_carrot", "cost": 1120, "unlocks": ["shelf_carrot"] },
-    { "id": "board",             "cost": 1150,  "unlocks": ["board"] },
-    { "id": "cashier",           "cost": 1200,  "unlocks": [], "hire": "cashier" },
-    { "id": "seller",            "cost": 1600,  "unlocks": [], "hire": "seller" },
-    { "id": "pig",               "cost": 2200,  "unlocks": ["pig"] },
-    { "id": "shelf_truffle",     "cost": 2600,  "unlocks": ["shelf_truffle"] },
-    { "id": "plot_potato", "cost": 2700, "unlocks": ["plot_potato"] },
-    { "id": "shelf_potato", "cost": 2850, "unlocks": ["shelf_potato"] },
-    { "id": "cheese",            "cost": 3000,  "unlocks": ["cheese"] },
-    { "id": "shelf_cheese",      "cost": 3400,  "unlocks": ["shelf_cheese"] },
-    { "id": "operator",          "cost": 3900,  "unlocks": [], "hire": "operator" },
-    { "id": "oven",              "cost": 5000,  "unlocks": ["oven"] },
-    { "id": "shelf_pie",         "cost": 5600,  "unlocks": ["shelf_pie"] },
-    { "id": "fryer", "cost": 5800, "unlocks": ["fryer"] },
-    { "id": "shelf_chips", "cost": 6100, "unlocks": ["shelf_chips"] },
-    { "id": "apiary",            "cost": 6500,  "unlocks": ["apiary"] },
-    { "id": "shelf_honey",       "cost": 7200,  "unlocks": ["shelf_honey"] },
-    { "id": "orchard",           "cost": 8200,  "unlocks": ["orchard"] },
-    { "id": "shelf_apple",       "cost": 9000,  "unlocks": ["shelf_apple"] },
-    { "id": "press",             "cost": 10500, "unlocks": ["press"] },
-    { "id": "shelf_cider",       "cost": 11500, "unlocks": ["shelf_cider"] },
-    { "id": "plot_cucumber", "cost": 11800, "unlocks": ["plot_cucumber"] },
-    { "id": "shelf_cucumber", "cost": 12100, "unlocks": ["shelf_cucumber"] },
-    { "id": "pickler", "cost": 12400, "unlocks": ["pickler"] },
-    { "id": "shelf_pickles", "cost": 12700, "unlocks": ["shelf_pickles"] },
-    { "id": "creamery",          "cost": 13000, "unlocks": ["creamery"] },
-    { "id": "shelf_icecream",    "cost": 14500, "unlocks": ["shelf_icecream"] },
-    { "id": "greenhouse",        "cost": 15200, "unlocks": ["greenhouse"] },
-    { "id": "field",             "cost": 16000, "unlocks": ["field"] },
-    { "id": "mill",              "cost": 17500, "unlocks": ["mill"] },
-    { "id": "bakery",            "cost": 19000, "unlocks": ["bakery"] },
-    { "id": "shelf_bread",       "cost": 21000, "unlocks": ["shelf_bread"] },
-    { "id": "plot_strawberry", "cost": 21400, "unlocks": ["plot_strawberry"] },
-    { "id": "shelf_strawberry", "cost": 21800, "unlocks": ["shelf_strawberry"] },
-    { "id": "jamkitchen", "cost": 22200, "unlocks": ["jamkitchen"] },
-    { "id": "shelf_jam", "cost": 22600, "unlocks": ["shelf_jam"] },
-    { "id": "patch",             "cost": 23000, "unlocks": ["patch"] },
-    { "id": "shelf_pumpkin",     "cost": 25000, "unlocks": ["shelf_pumpkin"] },
-    { "id": "gingerhouse",       "cost": 27000, "unlocks": ["gingerhouse"] },
-    { "id": "shelf_gingerbread", "cost": 29000, "unlocks": ["shelf_gingerbread"] },
-    { "id": "plot_cabbage", "cost": 30500, "unlocks": ["plot_cabbage"] },
-    { "id": "shelf_cabbage", "cost": 32000, "unlocks": ["shelf_cabbage"] },
-    { "id": "pier",              "cost": 34000, "unlocks": ["pier"] },
-    { "id": "shelf_fish",        "cost": 37000, "unlocks": ["shelf_fish"] },
-    { "id": "smokehouse",        "cost": 41000, "unlocks": ["smokehouse"] },
-    { "id": "shelf_smoked",      "cost": 45000, "unlocks": ["shelf_smoked"] },
-    { "id": "saladbar",          "cost": 48000, "unlocks": ["saladbar"] },
-    { "id": "shelf_salad",       "cost": 52000, "unlocks": ["shelf_salad"] },
-    { "id": "grill",             "cost": 58000, "unlocks": ["grill"] },
-    { "id": "shelf_burger",      "cost": 64000, "unlocks": ["shelf_burger"] }
+    {
+      "id": "plot_tomato",
+      "cost": 10,
+      "unlocks": [
+        "plot_tomato"
+      ]
+    },
+    {
+      "id": "shelf_tomato",
+      "cost": 15,
+      "unlocks": [
+        "shelf_tomato"
+      ]
+    },
+    {
+      "id": "plot_corn",
+      "cost": 35,
+      "unlocks": [
+        "plot_corn"
+      ]
+    },
+    {
+      "id": "shelf_corn",
+      "cost": 55,
+      "unlocks": [
+        "shelf_corn"
+      ]
+    },
+    {
+      "id": "coop",
+      "cost": 110,
+      "unlocks": [
+        "coop"
+      ]
+    },
+    {
+      "id": "shelf_egg",
+      "cost": 170,
+      "unlocks": [
+        "shelf_egg"
+      ]
+    },
+    {
+      "id": "farmer",
+      "cost": 320,
+      "unlocks": [],
+      "hire": "farmer"
+    },
+    {
+      "id": "blender",
+      "cost": 480,
+      "unlocks": [
+        "blender"
+      ]
+    },
+    {
+      "id": "shelf_juice",
+      "cost": 600,
+      "unlocks": [
+        "shelf_juice"
+      ]
+    },
+    {
+      "id": "pet",
+      "cost": 700,
+      "unlocks": [
+        "pet"
+      ]
+    },
+    {
+      "id": "cow",
+      "cost": 900,
+      "unlocks": [
+        "cow"
+      ]
+    },
+    {
+      "id": "shelf_milk",
+      "cost": 1050,
+      "unlocks": [
+        "shelf_milk"
+      ]
+    },
+    {
+      "id": "plot_carrot",
+      "cost": 1080,
+      "unlocks": [
+        "plot_carrot"
+      ]
+    },
+    {
+      "id": "shelf_carrot",
+      "cost": 1120,
+      "unlocks": [
+        "shelf_carrot"
+      ]
+    },
+    {
+      "id": "board",
+      "cost": 1150,
+      "unlocks": [
+        "board"
+      ]
+    },
+    {
+      "id": "cashier",
+      "cost": 1200,
+      "unlocks": [],
+      "hire": "cashier"
+    },
+    {
+      "id": "seller",
+      "cost": 1600,
+      "unlocks": [],
+      "hire": "seller"
+    },
+    {
+      "id": "pig",
+      "cost": 2200,
+      "unlocks": [
+        "pig"
+      ]
+    },
+    {
+      "id": "shelf_truffle",
+      "cost": 2600,
+      "unlocks": [
+        "shelf_truffle"
+      ]
+    },
+    {
+      "id": "plot_potato",
+      "cost": 2700,
+      "unlocks": [
+        "plot_potato"
+      ]
+    },
+    {
+      "id": "shelf_potato",
+      "cost": 2850,
+      "unlocks": [
+        "shelf_potato"
+      ]
+    },
+    {
+      "id": "cheese",
+      "cost": 3000,
+      "unlocks": [
+        "cheese"
+      ]
+    },
+    {
+      "id": "shelf_cheese",
+      "cost": 3400,
+      "unlocks": [
+        "shelf_cheese"
+      ]
+    },
+    {
+      "id": "operator",
+      "cost": 3900,
+      "unlocks": [],
+      "hire": "operator"
+    },
+    {
+      "id": "oven",
+      "cost": 5000,
+      "unlocks": [
+        "oven"
+      ]
+    },
+    {
+      "id": "shelf_pie",
+      "cost": 5600,
+      "unlocks": [
+        "shelf_pie"
+      ]
+    },
+    {
+      "id": "fryer",
+      "cost": 5800,
+      "unlocks": [
+        "fryer"
+      ]
+    },
+    {
+      "id": "shelf_chips",
+      "cost": 6100,
+      "unlocks": [
+        "shelf_chips"
+      ]
+    },
+    {
+      "id": "apiary",
+      "cost": 6500,
+      "unlocks": [
+        "apiary"
+      ]
+    },
+    {
+      "id": "shelf_honey",
+      "cost": 7200,
+      "unlocks": [
+        "shelf_honey"
+      ]
+    },
+    {
+      "id": "orchard",
+      "cost": 8200,
+      "unlocks": [
+        "orchard"
+      ]
+    },
+    {
+      "id": "shelf_apple",
+      "cost": 9000,
+      "unlocks": [
+        "shelf_apple"
+      ]
+    },
+    {
+      "id": "press",
+      "cost": 10500,
+      "unlocks": [
+        "press"
+      ]
+    },
+    {
+      "id": "shelf_cider",
+      "cost": 11500,
+      "unlocks": [
+        "shelf_cider"
+      ]
+    },
+    {
+      "id": "plot_cucumber",
+      "cost": 11800,
+      "unlocks": [
+        "plot_cucumber"
+      ]
+    },
+    {
+      "id": "shelf_cucumber",
+      "cost": 12100,
+      "unlocks": [
+        "shelf_cucumber"
+      ]
+    },
+    {
+      "id": "pickler",
+      "cost": 12400,
+      "unlocks": [
+        "pickler"
+      ]
+    },
+    {
+      "id": "shelf_pickles",
+      "cost": 12700,
+      "unlocks": [
+        "shelf_pickles"
+      ]
+    },
+    {
+      "id": "creamery",
+      "cost": 13000,
+      "unlocks": [
+        "creamery"
+      ]
+    },
+    {
+      "id": "shelf_icecream",
+      "cost": 14500,
+      "unlocks": [
+        "shelf_icecream"
+      ]
+    },
+    {
+      "id": "greenhouse",
+      "cost": 15200,
+      "unlocks": [
+        "greenhouse"
+      ]
+    },
+    {
+      "id": "field",
+      "cost": 16000,
+      "unlocks": [
+        "field"
+      ]
+    },
+    {
+      "id": "mill",
+      "cost": 17500,
+      "unlocks": [
+        "mill"
+      ]
+    },
+    {
+      "id": "bakery",
+      "cost": 19000,
+      "unlocks": [
+        "bakery"
+      ]
+    },
+    {
+      "id": "shelf_bread",
+      "cost": 21000,
+      "unlocks": [
+        "shelf_bread"
+      ]
+    },
+    {
+      "id": "plot_strawberry",
+      "cost": 21400,
+      "unlocks": [
+        "plot_strawberry"
+      ]
+    },
+    {
+      "id": "shelf_strawberry",
+      "cost": 21800,
+      "unlocks": [
+        "shelf_strawberry"
+      ]
+    },
+    {
+      "id": "jamkitchen",
+      "cost": 22200,
+      "unlocks": [
+        "jamkitchen"
+      ]
+    },
+    {
+      "id": "shelf_jam",
+      "cost": 22600,
+      "unlocks": [
+        "shelf_jam"
+      ]
+    },
+    {
+      "id": "patch",
+      "cost": 23000,
+      "unlocks": [
+        "patch"
+      ]
+    },
+    {
+      "id": "shelf_pumpkin",
+      "cost": 25000,
+      "unlocks": [
+        "shelf_pumpkin"
+      ]
+    },
+    {
+      "id": "gingerhouse",
+      "cost": 27000,
+      "unlocks": [
+        "gingerhouse"
+      ]
+    },
+    {
+      "id": "shelf_gingerbread",
+      "cost": 29000,
+      "unlocks": [
+        "shelf_gingerbread"
+      ]
+    },
+    {
+      "id": "plot_cabbage",
+      "cost": 30500,
+      "unlocks": [
+        "plot_cabbage"
+      ]
+    },
+    {
+      "id": "shelf_cabbage",
+      "cost": 32000,
+      "unlocks": [
+        "shelf_cabbage"
+      ]
+    },
+    {
+      "id": "pier",
+      "cost": 34000,
+      "unlocks": [
+        "pier"
+      ]
+    },
+    {
+      "id": "shelf_fish",
+      "cost": 37000,
+      "unlocks": [
+        "shelf_fish"
+      ]
+    },
+    {
+      "id": "smokehouse",
+      "cost": 41000,
+      "unlocks": [
+        "smokehouse"
+      ]
+    },
+    {
+      "id": "shelf_smoked",
+      "cost": 45000,
+      "unlocks": [
+        "shelf_smoked"
+      ]
+    },
+    {
+      "id": "saladbar",
+      "cost": 48000,
+      "unlocks": [
+        "saladbar"
+      ]
+    },
+    {
+      "id": "shelf_salad",
+      "cost": 52000,
+      "unlocks": [
+        "shelf_salad"
+      ]
+    },
+    {
+      "id": "grill",
+      "cost": 58000,
+      "unlocks": [
+        "grill"
+      ]
+    },
+    {
+      "id": "shelf_burger",
+      "cost": 64000,
+      "unlocks": [
+        "shelf_burger"
+      ]
+    }
   ],
-  "startUnlocked": ["register"],
+  "startUnlocked": [
+    "register"
+  ],
   "startMoney": 25,
   "zoneDwell": 0.2,
   "zonePayTime": 1.4,
-  "truck": { "firstAfterZone": 6, "firstDelay": 35, "interval": 140, "waitTime": 180, "bonus": 1.6, "minQty": 4, "maxQty": 7, "qtyPerZone": 0.3, "maxKinds": 3, "speed": 7 },
-  "trashDwell": 0.35,
-  "weather": { "minTime": 60, "maxTime": 120, "rainChance": 0.25, "cloudChance": 0.3, "rainDanceChance": 0.42, "rainGrow": 1.6, "sunFlow": 1.3 },
-  "seasons": { "length": 240 },
-  "golden": { "chance": 0.03, "goldTouchChance": 0.06, "mult": 10 },
-  "pests": { "fromZone": 5, "minInterval": 70, "maxInterval": 130, "scarecrowMult": 2, "eatTime": 10, "scareRadius": 1.7 },
-  "pet": { "speed": 6.5, "fetchDistance": 2.5 },
-  "board": { "slots": 3, "minTime": 180, "maxTime": 300, "refill": 25, "minQty": 3, "maxQty": 6, "coinShare": 1.2 },
-  "crystalShop": { "fair": [3, 5, 8, 12, 18], "fairStep": 0.1, "scarecrow": 6, "goldTouch": 8, "rainDance": 5 },
-  "fridges": { "cost": { "milk": 1500, "cheese": 4200, "icecream": 16000, "fish": 39000, "smoked": 48000 }, "priceMult": 1.3, "patienceMult": 1.5 },
-  "decor": {
-    "bench":    { "cost": 800,   "attract": 0.08, "icon": "🪑" },
-    "flowers":  { "cost": 1800,  "attract": 0.08, "icon": "🌷" },
-    "fountain": { "cost": 5500,  "attract": 0.15, "icon": "⛲" },
-    "arch":     { "cost": 12000, "attract": 0.12, "icon": "🎪" }
+  "truck": {
+    "firstAfterZone": 6,
+    "firstDelay": 35,
+    "interval": 140,
+    "waitTime": 180,
+    "bonus": 1.6,
+    "minQty": 4,
+    "maxQty": 7,
+    "qtyPerZone": 0.3,
+    "maxKinds": 3,
+    "speed": 7
   },
-  "prestige": { "afterZone": "shelf_pie", "step": 0.5, "crystals": 5 },
+  "trashDwell": 0.35,
+  "weather": {
+    "minTime": 60,
+    "maxTime": 120,
+    "rainChance": 0.25,
+    "cloudChance": 0.3,
+    "rainDanceChance": 0.42,
+    "rainGrow": 1.6,
+    "sunFlow": 1.3
+  },
+  "seasons": {
+    "length": 240
+  },
+  "golden": {
+    "chance": 0.03,
+    "goldTouchChance": 0.06,
+    "mult": 10
+  },
+  "pests": {
+    "fromZone": 5,
+    "minInterval": 70,
+    "maxInterval": 130,
+    "scarecrowMult": 2,
+    "eatTime": 10,
+    "scareRadius": 1.7
+  },
+  "pet": {
+    "speed": 6.5,
+    "fetchDistance": 2.5
+  },
+  "board": {
+    "slots": 3,
+    "minTime": 180,
+    "maxTime": 300,
+    "refill": 25,
+    "minQty": 3,
+    "maxQty": 6,
+    "coinShare": 1.2
+  },
+  "crystalShop": {
+    "fair": [
+      3,
+      5,
+      8,
+      12,
+      18
+    ],
+    "fairStep": 0.1,
+    "scarecrow": 6,
+    "goldTouch": 8,
+    "rainDance": 5
+  },
+  "fridges": {
+    "cost": {
+      "milk": 1500,
+      "cheese": 4200,
+      "icecream": 16000,
+      "fish": 39000,
+      "smoked": 48000
+    },
+    "priceMult": 1.3,
+    "patienceMult": 1.5
+  },
+  "decor": {
+    "bench": {
+      "cost": 800,
+      "attract": 0.08,
+      "icon": "🪑"
+    },
+    "flowers": {
+      "cost": 1800,
+      "attract": 0.08,
+      "icon": "🌷"
+    },
+    "fountain": {
+      "cost": 5500,
+      "attract": 0.15,
+      "icon": "⛲"
+    },
+    "arch": {
+      "cost": 12000,
+      "attract": 0.12,
+      "icon": "🎪"
+    }
+  },
+  "prestige": {
+    "afterZone": "shelf_pie",
+    "step": 0.5,
+    "crystals": 5
+  },
   "achievements": [
-    { "id": "first_golden", "stat": "golden",      "goal": 1,    "crystals": 1,  "icon": "⭐" },
-    { "id": "tomato_300",   "stat": "sold_tomato", "goal": 300,  "crystals": 2,  "icon": "🍅" },
-    { "id": "egg_1000",     "stat": "sold_egg",    "goal": 1000, "crystals": 5,  "icon": "🥚" },
-    { "id": "feed_cow_100", "stat": "feed_cow",    "goal": 100,  "crystals": 3,  "icon": "🐄" },
-    { "id": "pests_30",     "stat": "pests",       "goal": 30,   "crystals": 3,  "icon": "🐦" },
-    { "id": "truck_10",     "stat": "truck",       "goal": 10,   "crystals": 3,  "icon": "🚚" },
-    { "id": "orders_15",    "stat": "orders",      "goal": 15,   "crystals": 4,  "icon": "📋" },
-    { "id": "golden_20",    "stat": "golden",      "goal": 20,   "crystals": 5,  "icon": "🌟" },
-    { "id": "gourmet_10",   "stat": "gourmet",     "goal": 10,   "crystals": 3,  "icon": "🎩" },
-    { "id": "sold_5000",    "stat": "sold",        "goal": 5000, "crystals": 6,  "icon": "🛒" },
-    { "id": "burger_50",    "stat": "sold_burger", "goal": 50,   "crystals": 5,  "icon": "🍔" },
-    { "id": "contest_5",    "stat": "contests",    "goal": 5,    "crystals": 4,  "icon": "🏆" },
-    { "id": "courier_10",   "stat": "courier",     "goal": 10,   "crystals": 3,  "icon": "🚲" },
-    { "id": "salad_100",   "stat": "sold_salad",  "goal": 100,  "crystals": 4,  "icon": "🥗" },
-    { "id": "fish_200",     "stat": "sold_fish",   "goal": 200,  "crystals": 4,  "icon": "🐟" },
-    { "id": "all_zones",    "stat": "zones",       "goal": 63,   "crystals": 10, "icon": "🏡" },
-    { "id": "prestige_1",   "stat": "prestige",    "goal": 1,    "crystals": 5,  "icon": "🚜" }
+    {
+      "id": "first_golden",
+      "stat": "golden",
+      "goal": 1,
+      "crystals": 1,
+      "icon": "⭐"
+    },
+    {
+      "id": "tomato_300",
+      "stat": "sold_tomato",
+      "goal": 300,
+      "crystals": 2,
+      "icon": "🍅"
+    },
+    {
+      "id": "egg_1000",
+      "stat": "sold_egg",
+      "goal": 1000,
+      "crystals": 5,
+      "icon": "🥚"
+    },
+    {
+      "id": "feed_cow_100",
+      "stat": "feed_cow",
+      "goal": 100,
+      "crystals": 3,
+      "icon": "🐄"
+    },
+    {
+      "id": "pests_30",
+      "stat": "pests",
+      "goal": 30,
+      "crystals": 3,
+      "icon": "🐦"
+    },
+    {
+      "id": "truck_10",
+      "stat": "truck",
+      "goal": 10,
+      "crystals": 3,
+      "icon": "🚚"
+    },
+    {
+      "id": "orders_15",
+      "stat": "orders",
+      "goal": 15,
+      "crystals": 4,
+      "icon": "📋"
+    },
+    {
+      "id": "golden_20",
+      "stat": "golden",
+      "goal": 20,
+      "crystals": 5,
+      "icon": "🌟"
+    },
+    {
+      "id": "gourmet_10",
+      "stat": "gourmet",
+      "goal": 10,
+      "crystals": 3,
+      "icon": "🎩"
+    },
+    {
+      "id": "sold_5000",
+      "stat": "sold",
+      "goal": 5000,
+      "crystals": 6,
+      "icon": "🛒"
+    },
+    {
+      "id": "burger_50",
+      "stat": "sold_burger",
+      "goal": 50,
+      "crystals": 5,
+      "icon": "🍔"
+    },
+    {
+      "id": "contest_5",
+      "stat": "contests",
+      "goal": 5,
+      "crystals": 4,
+      "icon": "🏆"
+    },
+    {
+      "id": "courier_10",
+      "stat": "courier",
+      "goal": 10,
+      "crystals": 3,
+      "icon": "🚲"
+    },
+    {
+      "id": "salad_100",
+      "stat": "sold_salad",
+      "goal": 100,
+      "crystals": 4,
+      "icon": "🥗"
+    },
+    {
+      "id": "fish_200",
+      "stat": "sold_fish",
+      "goal": 200,
+      "crystals": 4,
+      "icon": "🐟"
+    },
+    {
+      "id": "all_zones",
+      "stat": "zones",
+      "goal": 63,
+      "crystals": 10,
+      "icon": "🏡"
+    },
+    {
+      "id": "prestige_1",
+      "stat": "prestige",
+      "goal": 1,
+      "crystals": 5,
+      "icon": "🚜"
+    }
   ],
-  "offline": { "rate": 0.5, "baseLimitMinutes": 120, "minSeconds": 60 },
-  "daily": { "rewards": [50, 100, 200, 350, 500, 800, 1500], "crystals": [0, 0, 1, 0, 0, 1, 3] },
-  "greenhouse": { "growMult": 1.2, "offSeason": 0.6 },
-  "bees": { "pollinates": ["plot_tomato", "plot_strawberry", "plot_cucumber", "orchard"], "mult": 1.25 },
-  "courier": { "firstAfterZone": 14, "every": 2, "bonus": 2.4, "waitTime": 120, "minKinds": 3, "maxKinds": 4, "maxQty": 2, "crystals": 1 },
-  "bazaar": { "fromZone": 10, "firstDelay": 150, "minInterval": 240, "maxInterval": 360, "duration": 60, "mult": 2 },
-  "contest": { "fromZone": 12, "firstDelay": 200, "interval": 420, "duration": 180, "goalMin": 12, "goalPerZone": 0.25, "goalMax": 30, "crystals": 3 },
+  "offline": {
+    "rate": 0.5,
+    "baseLimitMinutes": 120,
+    "minSeconds": 60
+  },
+  "daily": {
+    "rewards": [
+      50,
+      100,
+      200,
+      350,
+      500,
+      800,
+      1500
+    ],
+    "crystals": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      3
+    ]
+  },
+  "greenhouse": {
+    "growMult": 1.2,
+    "offSeason": 0.6
+  },
+  "bees": {
+    "pollinates": [
+      "plot_tomato",
+      "plot_strawberry",
+      "plot_cucumber",
+      "orchard"
+    ],
+    "mult": 1.25
+  },
+  "courier": {
+    "firstAfterZone": 14,
+    "every": 2,
+    "bonus": 2.4,
+    "waitTime": 120,
+    "minKinds": 3,
+    "maxKinds": 4,
+    "maxQty": 2,
+    "crystals": 1
+  },
+  "bazaar": {
+    "fromZone": 10,
+    "firstDelay": 150,
+    "minInterval": 240,
+    "maxInterval": 360,
+    "duration": 60,
+    "mult": 2
+  },
+  "contest": {
+    "fromZone": 12,
+    "firstDelay": 200,
+    "interval": 420,
+    "duration": 180,
+    "goalMin": 12,
+    "goalPerZone": 0.25,
+    "goalMax": 30,
+    "crystals": 3
+  },
   "cards": {
-    "chance": 0.03, "specialChance": 0.5, "setCrystals": 10,
+    "chance": 0.03,
+    "specialChance": 0.5,
+    "setCrystals": 10,
     "set": [
-      { "id": "tourist", "icon": "📸" }, { "id": "chef", "icon": "👨‍🍳" }, { "id": "fisher", "icon": "🎣" }, { "id": "artist", "icon": "🎨" },
-      { "id": "knight", "icon": "🛡️" }, { "id": "astronaut", "icon": "🧑‍🚀" }, { "id": "wizard", "icon": "🧙" }, { "id": "detective", "icon": "🕵️" },
-      { "id": "pirate", "icon": "🏴‍☠️" }, { "id": "king", "icon": "👑" }
+      {
+        "id": "tourist",
+        "icon": "📸"
+      },
+      {
+        "id": "chef",
+        "icon": "👨‍🍳"
+      },
+      {
+        "id": "fisher",
+        "icon": "🎣"
+      },
+      {
+        "id": "artist",
+        "icon": "🎨"
+      },
+      {
+        "id": "knight",
+        "icon": "🛡️"
+      },
+      {
+        "id": "astronaut",
+        "icon": "🧑‍🚀"
+      },
+      {
+        "id": "wizard",
+        "icon": "🧙"
+      },
+      {
+        "id": "detective",
+        "icon": "🕵️"
+      },
+      {
+        "id": "pirate",
+        "icon": "🏴‍☠️"
+      },
+      {
+        "id": "king",
+        "icon": "👑"
+      }
     ]
   },
   "cosmetics": {
-    "hat":    { "cap": 0, "straw": 3, "cowboy": 5, "beanie": 3, "crown": 15 },
-    "outfit": { "blue": 0, "red": 3, "green": 3, "purple": 5, "gold": 12 },
-    "dog":    { "brown": 0, "black": 4, "white": 4, "spotted": 6 }
+    "hat": {
+      "cap": 0,
+      "straw": 3,
+      "cowboy": 5,
+      "beanie": 3,
+      "crown": 15
+    },
+    "outfit": {
+      "blue": 0,
+      "red": 3,
+      "green": 3,
+      "purple": 5,
+      "gold": 12
+    },
+    "dog": {
+      "brown": 0,
+      "black": 4,
+      "white": 4,
+      "spotted": 6
+    }
   },
   "bonuses": {
     "firstOfferAfter": 120,
-    "income2x":   { "duration": 120, "cooldown": 180 },
-    "superSpeed": { "duration": 60,  "cooldown": 240, "mult": 2 },
-    "tempHelper": { "duration": 300, "cooldown": 600 },
-    "wheel":      { "cooldown": 86400 },
+    "income2x": {
+      "duration": 120,
+      "cooldown": 180
+    },
+    "superSpeed": {
+      "duration": 60,
+      "cooldown": 240,
+      "mult": 2
+    },
+    "tempHelper": {
+      "duration": 300,
+      "cooldown": 600
+    },
+    "wheel": {
+      "cooldown": 86400
+    },
     "mockAdSeconds": 5
   },
-  "quests": { "firstAfterZone": 4, "rewardShare": 0.3, "minReward": 20 },
-  "pacing": { "stuckHintSeconds": 40 },
-  "save": { "autosaveSeconds": 10, "schemaVersion": 8 }
+  "quests": {
+    "firstAfterZone": 4,
+    "rewardShare": 0.3,
+    "minReward": 20
+  },
+  "pacing": {
+    "stuckHintSeconds": 40
+  },
+  "save": {
+    "autosaveSeconds": 10,
+    "schemaVersion": 8
+  }
 }

@@ -6,7 +6,11 @@ const U = BALANCE.upgrades;
 export type UpgradeBase = keyof typeof U.base;
 
 /** Every upgrade line: key in the save, cost base, and where it lives in the UI. */
-export interface UpgradeLine { key: string; base: UpgradeBase; kind: 'stack' | 'speed' | 'production' | 'price' | 'flow' | 'offline' }
+export interface UpgradeLine {
+  key: string; base: UpgradeBase; kind: 'stack' | 'speed' | 'production' | 'price' | 'flow' | 'offline';
+  /** Optional per-line cost scale, cost growth and level cap (defaults: 1, costGrowth, maxLevel). */
+  scale?: number; growth?: number; max?: number;
+}
 
 export const lines = {
   playerStack: { key: 'player.stack', base: 'playerStack', kind: 'stack' } as UpgradeLine,
@@ -16,6 +20,11 @@ export const lines = {
   production: (p: ProducerType): UpgradeLine => ({ key: `prod.${p}`, base: 'production', kind: 'production' }),
   machine: (m: MachineType): UpgradeLine => ({ key: `machine.${m}`, base: 'machineSpeed', kind: 'production' }),
   machineCap: (m: MachineType): UpgradeLine => ({ key: `mcap.${m}`, base: 'machineCap', kind: 'stack' }),
+  stallCap: (shelfId: string): UpgradeLine => {
+    // Later shelves cost more to extend.
+    const zoneCost = BALANCE.zones.find((z) => z.id === shelfId)?.cost ?? 0;
+    return { key: `scap.${shelfId}`, base: 'stallCap', kind: 'stack', scale: Math.max(1, Math.round(Math.sqrt(zoneCost / 400) * 10) / 10), growth: BALANCE.stalls.capGrowth, max: BALANCE.stalls.capMaxLevel };
+  },
   price: (c: Category): UpgradeLine => ({ key: `price.${c}`, base: 'price', kind: 'price' }),
   flow: { key: 'market.flow', base: 'flow', kind: 'flow' } as UpgradeLine,
   offline: { key: 'offline.limit', base: 'offline', kind: 'offline' } as UpgradeLine,
@@ -27,10 +36,13 @@ export function level(s: SaveState, key: string): number {
 
 /** cost_n = base * 1.15^n */
 export function upgradeCost(line: UpgradeLine, lvl: number): number {
-  return Math.round(U.base[line.base] * Math.pow(U.costGrowth, lvl));
+  return Math.round(U.base[line.base] * (line.scale ?? 1) * Math.pow(line.growth ?? U.costGrowth, lvl));
 }
 
-export function isMaxed(lvl: number) { return lvl >= U.maxLevel; }
+export function isMaxed(lvl: number, line?: UpgradeLine) { return lvl >= (line?.max ?? U.maxLevel); }
+
+/** Shelf places: base slots plus capStep per capacity level. */
+export function stallSlots(s: SaveState, shelfId: string) { return BALANCE.stalls.slots + BALANCE.stalls.capStep * level(s, `scap.${shelfId}`); }
 
 export function playerStackCap(s: SaveState) { return BALANCE.player.stack + U.stackStep * level(s, 'player.stack'); }
 export function playerSpeed(s: SaveState) { return BALANCE.player.speed * (1 + U.speedStep * level(s, 'player.speed')); }

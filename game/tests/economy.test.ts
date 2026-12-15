@@ -414,3 +414,20 @@ describe('new farm features', () => {
     expect(w.s.crystals).toBe(20 - BALANCE.cosmetics.hat.crown);
   });
 });
+
+describe('shelf capacity', () => {
+  it('each level adds places, stops at the cap, and later shelves cost more', () => {
+    const w = new World(newState(0));
+    w.s.unlocked.push('plot_tomato', 'shelf_tomato');
+    w.s.money = 1e9;
+    const line = lines.stallCap('shelf_tomato');
+    const st = w.stalls.get('tomato')!;
+    expect(st.slots).toBe(BALANCE.stalls.slots);
+    for (let i = 0; i < BALANCE.stalls.capMaxLevel; i++) expect(w.buyUpgrade(line)).toBe(true);
+    expect(w.buyUpgrade(line)).toBe(false);
+    w.step(1 / 60);
+    expect(st.slots).toBe(BALANCE.stalls.slots + BALANCE.stalls.capStep * BALANCE.stalls.capMaxLevel);
+    expect(st.accepts('tomato')).toBe(true);
+    expect(upgradeCost(lines.stallCap('shelf_burger'), 0)).toBeGreaterThan(upgradeCost(line, 0));
+  });
+});

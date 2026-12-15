@@ -252,7 +252,7 @@ export class UI {
   private anyAffordable(): boolean {
     const s = this.w.s;
     for (const r of ROLES) if (this.w.canHire(r)) return true;
-    return this.allLines().some((l) => !eco.isMaxed(eco.level(s, l.key)) && s.money >= eco.upgradeCost(l, eco.level(s, l.key)));
+    return this.allLines().some((l) => !eco.isMaxed(eco.level(s, l.key), l) && s.money >= eco.upgradeCost(l, eco.level(s, l.key)));
   }
 
   private allLines(): eco.UpgradeLine[] {
@@ -262,6 +262,7 @@ export class UI {
     for (const p of PRODUCER_TYPES) if (w.isUnlocked(p)) out.push(eco.lines.production(p));
     for (const m of MACHINE_TYPES) if (w.isUnlocked(m)) out.push(eco.lines.machine(m), eco.lines.machineCap(m));
     for (const c of CATEGORIES) if (eco.categoryOpen(w.s, c)) out.push(eco.lines.price(c));
+    for (const st of w.stalls.values()) if (w.isUnlocked(st.id)) out.push(eco.lines.stallCap(st.id));
     out.push(eco.lines.flow);
     if (w.s.zoneIndex >= 2) out.push(eco.lines.offline);
     return out;
@@ -342,7 +343,7 @@ export class UI {
 
   private upgradesBody(): HTMLElement {
     const tabList: Tab[] = ['workers', 'machines', 'animals'];
-    const marketOpen = decorOpen(this.w) || (Object.keys(BALANCE.fridges.cost) as ItemId[]).some((i) => this.w.isUnlocked(`shelf_${i}`));
+    const marketOpen = this.w.s.tutorial >= 1 || decorOpen(this.w) || (Object.keys(BALANCE.fridges.cost) as ItemId[]).some((i) => this.w.isUnlocked(`shelf_${i}`));
     if (marketOpen) tabList.push('market');
     if (this.tab === 'market' && !marketOpen) this.tab = 'workers';
     const tabs = h('div', { class: 'tabs' }, ...tabList.map((tb) =>
@@ -353,7 +354,7 @@ export class UI {
 
     const lineBtn = (line: eco.UpgradeLine, labelKey: string) => {
       const lvl = eco.level(s, line.key);
-      const maxed = eco.isMaxed(lvl);
+      const maxed = eco.isMaxed(lvl, line);
       const cost = eco.upgradeCost(line, lvl);
       const can = !maxed && s.money >= cost;
       return h('button', {
@@ -404,6 +405,15 @@ export class UI {
           h('small', { class: 'desc' }, t('ui.offlineNow', { time: fmtDuration(eco.offlineLimitSec(s)) }))));
       }
     } else if (this.tab === 'market') {
+      // Shelf capacity: more places per shelf.
+      for (const st of w.stalls.values()) {
+        if (!w.isUnlocked(st.id)) continue;
+        const line = eco.lines.stallCap(st.id);
+        const now = eco.stallSlots(s, st.id);
+        const maxed = eco.isMaxed(eco.level(s, line.key), line);
+        list.append(card(ITEM_AV[st.item], t(`zone.${st.id}`), lineBtn(line, 'up.capacity'),
+          h('small', { class: 'desc' }, maxed ? t('ui.shelfPlaces', { n: now }) : t('ui.shelfPlacesNext', { n: now, m: now + BALANCE.stalls.capStep }))));
+      }
       const buyRow = (label: string, cost: number, can: boolean, done: boolean, on: () => boolean) => h('button', {
         class: `buy ${can && !done ? '' : 'off'}`,
         onclick: () => { if (!done && on()) { this.host.sfx('buy'); this.refreshModal(true); } },

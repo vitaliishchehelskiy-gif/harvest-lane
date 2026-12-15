@@ -330,5 +330,7 @@
   "card.wizard": "Wizard",
   "card.detective": "Detective",
   "card.pirate": "Pirate",
-  "card.king": "King"
+  "card.king": "King",
+  "ui.shelfPlaces": "Shelf places: {n}",
+  "ui.shelfPlacesNext": "Shelf places: {n} → {m}"
 }

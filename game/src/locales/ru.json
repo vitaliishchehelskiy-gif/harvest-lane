@@ -330,5 +330,7 @@
   "card.wizard": "Волшебник",
   "card.detective": "Сыщик",
   "card.pirate": "Пират",
-  "card.king": "Король"
+  "card.king": "Король",
+  "ui.shelfPlaces": "Мест на полке: {n}",
+  "ui.shelfPlacesNext": "Мест на полке: {n} → {m}"
 }

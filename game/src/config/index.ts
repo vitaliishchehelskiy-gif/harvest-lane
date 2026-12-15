@@ -50,7 +50,7 @@ export const BALANCE = balanceJson as unknown as {
   producers: Record<ProducerType, ProducerDef>;
   machines: Record<MachineType, MachineDef>;
   /** Every product has its own small shelf with this many spots; customerSlots shoppers fit in front. */
-  stalls: { slots: number; customerSlots: number };
+  stalls: { slots: number; customerSlots: number; capStep: number; capMaxLevel: number; capGrowth: number };
   player: { speed: number; stack: number; transferInterval: number; pickupRadius: number };
   customers: {
     interval: number; stallDemandBonus: number; fullShelfBonus: number; firstDelay: number; patience: number; minItems: number; maxItems: number;
@@ -69,7 +69,7 @@ export const BALANCE = balanceJson as unknown as {
   upgrades: {
     costGrowth: number; stackStep: number; speedStep: number; productionStep: number; priceStep: number;
     flowStep: number; offlineStepMinutes: number; maxLevel: number;
-    base: Record<'playerStack' | 'playerSpeed' | 'helperSpeed' | 'helperStack' | 'production' | 'machineSpeed' | 'machineCap' | 'price' | 'flow' | 'offline', number>;
+    base: Record<'playerStack' | 'playerSpeed' | 'helperSpeed' | 'helperStack' | 'production' | 'machineSpeed' | 'machineCap' | 'stallCap' | 'price' | 'flow' | 'offline', number>;
   };
   zones: ZoneDef[];
   startUnlocked: string[];

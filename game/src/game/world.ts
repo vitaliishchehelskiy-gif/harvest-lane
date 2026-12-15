@@ -112,6 +112,7 @@ export class World {
       const l = LAYOUT.entities[id];
       if (l.kind !== 'stall') continue;
       const st = new Stall(id, l.item!, l);
+      st.slots = eco.stallSlots(s, id);
       st.items = (s.stalls[id] ?? []).filter((i) => i === l.item).slice(0, st.slots);
       this.stalls.set(l.item!, st);
     }
@@ -243,6 +244,7 @@ export class World {
   }
 
   private updateMachines(dt: number) {
+    for (const st of this.stalls.values()) st.slots = eco.stallSlots(this.s, st.id);
     for (const m of this.machines.values()) {
       if (!this.isUnlocked(m.id)) continue;
       m.inCap = eco.machineInputCap(this.s, m.id);
@@ -598,7 +600,7 @@ export class World {
 
   buyUpgrade(line: eco.UpgradeLine): boolean {
     const lvl = eco.level(this.s, line.key);
-    if (eco.isMaxed(lvl)) return false;
+    if (eco.isMaxed(lvl, line)) return false;
     const cost = eco.upgradeCost(line, lvl);
     if (this.s.money < cost) return false;
     this.s.money -= cost;

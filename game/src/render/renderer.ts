@@ -1024,10 +1024,12 @@ export class Renderer {
           fx.halo(r.x - r.w / 2 + 0.15 + i * (r.w - 0.3) / 3, 0.52, r.z + r.d / 2 + 0.05, 0.4, ['#ff4a4a', '#ffd23f', '#5aff8a', '#5ab0ff'][i], 0.6 * tw);
         }
       }
-      const cols = Math.ceil(st.slots / 2);
+      const per = BALANCE.stalls.slots;
+      const cols = Math.ceil(per / 2);
       st.items.forEach((it, i) => {
-        const p = M.stallSlot(r.w, r.d, cols, i);
-        this.addItem(it, r.x + p.x * sc, p.y * sc, r.z + p.z * sc, 1.15 * sc, 0.4 + i * 0.9);
+        const p = M.stallSlot(r.w, r.d, cols, i % per);
+        const layer = Math.floor(i / per);
+        this.addItem(it, r.x + p.x * sc, (p.y + layer * M.ITEM_HEIGHT * 0.8) * sc, r.z + p.z * sc, 1.15 * sc, 0.4 + i * 0.9);
       });
       // The product mascot on the sign, bobbing gently.
       const bob = this.reduceMotion ? 0 : Math.sin(time * 2 + r.x) * 0.03;

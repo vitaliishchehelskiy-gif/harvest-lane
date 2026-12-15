@@ -107,7 +107,7 @@ export class Machine {
 
 export class Stall {
   items: ItemId[] = [];
-  readonly slots: number;
+  slots: number;
   reservedBy: object | null = null;
   constructor(readonly id: string, readonly item: ItemId, readonly rect: EntityLayout) {
     this.slots = BALANCE.stalls.slots;
