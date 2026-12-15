@@ -162,6 +162,7 @@ export const DECOR_IDS = Object.keys(BALANCE.decor) as DecorId[];
 export const CRYSTAL_UPS: CrystalUp[] = ['fair', 'scarecrow', 'goldTouch', 'rainDance'];
 
 const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-export const DEBUG_ECONOMY = BALANCE.flags.DEBUG_ECONOMY || params.has('debug');
+/** Debug panel and window.game: dev server only, never in the published build. */
+export const DEBUG_ECONOMY = import.meta.env.DEV && (BALANCE.flags.DEBUG_ECONOMY || params.has('debug'));
 /** `?ads=none` simulates a platform without rewarded ads. */
 export const ADS_MODE = params.get('ads') ?? (BALANCE.flags.ADS_ENABLED ? 'auto' : 'none');
