@@ -431,3 +431,24 @@ describe('shelf capacity', () => {
     expect(upgradeCost(lines.stallCap('shelf_burger'), 0)).toBeGreaterThan(upgradeCost(line, 0));
   });
 });
+
+describe('helper paths', () => {
+  it('the operator gets out of the gap between the oven and the bakery', () => {
+    const w = new World(newState(0));
+    for (const z of BALANCE.zones) for (const u of z.unlocks) if (!w.s.unlocked.includes(u)) w.s.unlocked.push(u);
+    w.s.zoneIndex = BALANCE.zones.length; w.s.tutorial = 4;
+    w.spawnHelper('operator', true);
+    const op = w.helpers.find((h) => h.role === 'operator')!;
+    const bakery = w.machines.get('bakery')!;
+    bakery.out = 4;
+    // Where it used to get stuck: between the two machines, west of the bakery tray.
+    op.x = -13.4; op.z = 9.2;
+    let reached = false;
+    for (let i = 0; i < 60 * 20 && !reached; i++) {
+      w.step(1 / 60);
+      w.events.length = 0;
+      if (Math.hypot(op.x - bakery.tray.x, op.z - bakery.tray.z) < 1.2 || op.stack.length) reached = true;
+    }
+    expect(reached).toBe(true);
+  });
+});

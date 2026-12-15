@@ -54,8 +54,14 @@ function walk(w: World, h: Helper, tx: number, tz: number, speed: number, dt: nu
       const dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz) || 1, s = Math.random() < 0.5 ? -1 : 1;
       h.detour = { x: h.x + (-dz / d) * s * 1.4 - (dx / d) * 0.4, z: h.z + (dx / d) * s * 1.4 - (dz / d) * 0.4 };
       h.detourT = 0.9;
+      h.corner = null;
     }
     h.jamT = 0; h.jamX = h.x; h.jamZ = h.z;
+  }
+  if (h.corner) {
+    h.cornerT -= dt;
+    if (h.moveTo(h.corner.x, h.corner.z, speed, dt, 0.05) || h.cornerT <= 0) h.corner = null;
+    return false;
   }
   const solids = w.solidRects();
   let best: Rect | null = null, bestD = Infinity, bestMg = 0.3;
@@ -78,7 +84,12 @@ function walk(w: World, h: Helper, tx: number, tz: number, speed: number, dt: nu
       const sc = Math.hypot(x - h.x, z - h.z) + Math.hypot(tx - x, tz - z);
       if (sc < score) { score = sc; cx = x; cz = z; }
     }
-    if (score < Infinity) { h.moveTo(cx, cz, speed, dt, 0.05); return false; }
+    if (score < Infinity) {
+      h.corner = { x: cx, z: cz };
+      h.cornerT = Math.hypot(cx - h.x, cz - h.z) / Math.max(speed, 0.1) + 0.5;
+      h.moveTo(cx, cz, speed, dt, 0.05);
+      return false;
+    }
   }
   return h.moveTo(tx, tz, speed, dt, arrive);
 }
@@ -197,6 +208,7 @@ function sourcePoint(h: Helper, src: Producer | Machine): Vec2 {
 }
 
 function plan(w: World, h: Helper) {
+  h.corner = null;
   if (h.stack.length) {
     const item = h.stack[h.stack.length - 1];
     const d = destFor(w, h.role, item) ?? h.stack.map((i) => destFor(w, h.role, i)).find(Boolean) ?? null;

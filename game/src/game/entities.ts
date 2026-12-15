@@ -134,6 +134,9 @@ export class Helper extends Actor {
   jamX = 0; jamZ = 0; jamT = 0;
   detour: Vec2 | null = null;
   detourT = 0;
+  /** Corner of an obstacle being walked around; kept until reached so the choice does not flip every frame. */
+  corner: Vec2 | null = null;
+  cornerT = 0;
   wait = 0;
   wave = 0;
   constructor(readonly role: Role, pos: Vec2, readonly temp = false) { super(pos); }
