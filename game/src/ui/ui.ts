@@ -90,13 +90,13 @@ export class UI {
     this.root.append(h('div', { class: 'hud-left' }, gear, this.upBtn, this.trophyBtn, bonusWrap));
 
     this.goal = h('div', { class: 'goal' });
-    this.root.append(this.goal);
+    const tasks = h('div', { class: 'tasks' }, this.goal);
+    this.root.append(tasks);
     this.questEl = h('button', { class: 'quest', onclick: () => { if (claimQuest(this.w)) this.host.sfx('fanfare'); } });
     this.questEl.style.display = 'none';
-    this.root.append(this.questEl);
     this.contestEl = h('div', { class: 'quest contest' });
     this.contestEl.style.display = 'none';
-    this.questEl.after(this.contestEl);
+    tasks.append(this.questEl, this.contestEl);
 
     this.moneyEl = h('span', { class: 'amount' }, '0');
     this.badges = h('div', { class: 'badges' });
@@ -189,7 +189,7 @@ export class UI {
     this.crystalBox.style.display = showGems ? '' : 'none';
     this.crystalEl.textContent = fmt(s.crystals);
     const wIcon = this.w.weather === 'rain' ? (this.w.season === 'winter' ? '🌨️' : '🌧️') : this.w.weather === 'cloud' ? '⛅' : '☀️';
-    const skyHtml = `<span title="${t(`weather.${this.w.weather}`)}">${wIcon}</span><span>${t(`season.${this.w.season}Icon`)} ${t(`season.${this.w.season}`)} · ${fmtTime(seasonLeft(s.playTime))}</span>`;
+    const skyHtml = `<span title="${t(`weather.${this.w.weather}`)}">${wIcon}</span><span>${t(`season.${this.w.season}Icon`)} <span class="nm">${t(`season.${this.w.season}`)} · </span>${fmtTime(seasonLeft(s.playTime))}</span>`;
     if (this.skyEl.innerHTML !== skyHtml) this.skyEl.innerHTML = skyHtml;
     this.skyEl.style.display = s.zoneIndex >= 2 ? '' : 'none';
     this.trophyBtn.style.display = s.tutorial >= 1 && s.zoneIndex >= 3 ? '' : 'none';
@@ -213,15 +213,15 @@ export class UI {
     }
 
     this.badges.innerHTML = '';
-    const badge = (key: string, secs: number) => this.badges.append(h('div', { class: 'badge' }, `${t(key)} · ${fmtTime(secs)}`));
-    if (s.active.income2x) badge('bonus.income2x.badge', s.active.income2x);
-    if (s.active.superSpeed) badge('bonus.superSpeed.badge', s.active.superSpeed);
-    if (s.active.tempHelper) badge('bonus.tempHelper.badge', s.active.tempHelper);
+    const badge = (key: string, secs: number, icon: string) => this.badges.append(h('div', { class: 'badge', html: `${icon}<span class="nm"> ${t(key)}</span> · ${fmtTime(secs)}` }));
+    if (s.active.income2x) badge('bonus.income2x.badge', s.active.income2x, '💰');
+    if (s.active.superSpeed) badge('bonus.superSpeed.badge', s.active.superSpeed, '👟');
+    if (s.active.tempHelper) badge('bonus.tempHelper.badge', s.active.tempHelper, '🧑‍🌾');
     const bz = activeBazaar(this.w);
-    if (bz) this.badges.append(h('div', { class: 'badge bazaar' }, `🎪 ${t(`stall.${bz.cat}`)} ×${BALANCE.bazaar.mult} · ${fmtTime(bz.left)}`));
+    if (bz) this.badges.append(h('div', { class: 'badge bazaar', html: `🎪<span class="nm"> ${t(`stall.${bz.cat}`)}</span> ×${BALANCE.bazaar.mult} · ${fmtTime(bz.left)}` }));
     if (s.combo >= 2) {
       const pct = Math.round((s.combo - 1) * BALANCE.customers.comboStep * 100);
-      this.badges.append(h('div', { class: `badge combo${s.combo >= BALANCE.customers.comboMax ? ' max' : ''}` }, `🔥 ${t('ui.combo', { n: s.combo })} · +${pct}%`));
+      this.badges.append(h('div', { class: `badge combo${s.combo >= BALANCE.customers.comboMax ? ' max' : ''}` }, `🔥 ×${s.combo} · +${pct}%`));
     }
 
     if (DEBUG_ECONOMY) this.debug.textContent = this.host.debugStats();
@@ -238,8 +238,8 @@ export class UI {
       const ready = questDone(q);
       const what = t(`quest.${q.kind}`, { n: q.goal, icon: q.item ? ICON[q.item] : '' });
       const pct = Math.min(100, (q.progress / q.goal) * 100);
-      html = `<small>${t('ui.quest')}</small><div class="row"><b>${what}</b><span>${coinHtml()}${fmt(q.reward)}</span></div>`
-        + (ready ? `<span class="claim">${t('ui.claim')}</span>` : `<i class="bar"><i style="width:${pct.toFixed(0)}%"></i></i><small class="cnt">${q.progress}/${q.goal}</small>`);
+      html = `<small>${t('ui.quest')}${ready ? '' : `<em>${q.progress}/${q.goal}</em>`}</small><div class="row"><b>${what}</b><span>${coinHtml()}${fmt(q.reward)}</span></div>`
+        + (ready ? `<span class="claim">${t('ui.claim')}</span>` : `<i class="bar"><i style="width:${pct.toFixed(0)}%"></i></i>`);
       html += ready ? '|r' : '';
     }
     if (html === this.questHtml) return;
@@ -315,10 +315,7 @@ export class UI {
   /** Harvest contest card: goal, progress and the clock. */
   private renderContest() {
     const c = this.w.s.contest;
-    // Sits right under the task card when there is one.
-    const q = this.questEl;
-    this.contestEl.style.top = q.style.display !== 'none' ? `${q.offsetTop + q.offsetHeight + 8}px` : '';
-    const html = c ? `<small>🏆 ${t('ui.contest')} · ${fmtTime(c.time)}</small><div class="row"><b>${t('ui.contestGoal', { n: c.goal, icon: ICON[c.item] })}</b><span>💎 ${BALANCE.contest.crystals}</span></div><i class="bar"><i style="width:${Math.min(100, (c.progress / c.goal) * 100).toFixed(0)}%"></i></i><small class="cnt">${c.progress}/${c.goal}</small>` : '';
+    const html = c ? `<small>🏆 ${t('ui.contest')} · ${fmtTime(c.time)}<em>${c.progress}/${c.goal}</em></small><div class="row"><b>${t('ui.contestGoal', { n: c.goal, icon: ICON[c.item] })}</b><span>💎 ${BALANCE.contest.crystals}</span></div><i class="bar"><i style="width:${Math.min(100, (c.progress / c.goal) * 100).toFixed(0)}%"></i></i>` : '';
     if (html === this.contestHtml) return;
     this.contestHtml = html;
     this.contestEl.style.display = html ? '' : 'none';
