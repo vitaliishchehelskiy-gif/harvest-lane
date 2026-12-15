@@ -37,7 +37,7 @@ html, body {
 .fly-coin { position: fixed; width: 22px; height: 22px; margin: 0; z-index: 30; pointer-events: none !important; box-shadow: inset 0 0 0 2px #e8a400, 0 0 10px rgba(255, 210, 63, .8); }
 .money.pop { animation: moneyPop .25s ease; }
 @keyframes moneyPop { 40% { transform: scale(1.14); box-shadow: 0 4px 0 rgba(0,0,0,.1), 0 0 18px rgba(255, 210, 63, .9); } }
-.bubble.you.max { background: #ff5a4a; color: #fff; text-shadow: none; padding: 2px 8px; border-radius: 10px; font-size: .75em; box-shadow: 0 2px 0 #c53c3c; animation: pop .6s ease-in-out infinite; }
+.bubble.you.max { background: #ff5a4a; color: #fff; text-shadow: none; padding: 2px 8px; border-radius: 10px; font-size: .75em; box-shadow: 0 2px 0 #c53c3c; animation: pop 1.6s ease-in-out infinite; }
 #ui > * { pointer-events: auto; }
 button { font-family: inherit; font-size: inherit; color: inherit; cursor: pointer; border: 0; }
 
@@ -168,16 +168,16 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
 .bubble.truck .row.ok { color: #2f9a4f; text-decoration: line-through; }
 .bubble.truck .pat { background: #ff9f1c; height: 4px; }
 .bubble.trash { background: transparent; box-shadow: none; font-size: 1.2em; padding: 0; }
-.bubble.hungry { background: #ff5a4a; color: #fff; animation: pop .8s ease-in-out infinite; }
+.bubble.hungry { background: #ff5a4a; color: #fff; animation: pop 1.8s ease-in-out infinite; }
 .bubble.feed.low { background: #fff1c9; }
 html.reduce-motion .bubble.hungry { animation: none; }
 .bubble.price { background: #fff; font-size: 1em; padding: 4px 10px; }
-.bubble.price.ok { background: var(--orange); color: #fff; animation: pop 1s ease-in-out infinite; }
-.bubble.price.paying { background: #4fbf6a; color: #fff; animation: pop .25s ease-in-out infinite; }
+.bubble.price.ok { background: var(--orange); color: #fff; animation: pop 2s ease-in-out infinite; }
+.bubble.price.paying { background: #4fbf6a; color: #fff; animation: pop .6s ease-in-out infinite; }
 .bubble.mystery { background: #2e3a44; color: #fff; }
 .bubble.you { background: transparent; box-shadow: none; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); font-size: .72em; padding: 0; }
 .bubble.mood { background: transparent; box-shadow: none; font-size: 1.3em; }
-@keyframes pop { 0%,100% { scale: 1; } 50% { scale: 1.08; } }
+@keyframes pop { 0%,100% { scale: 1; } 50% { scale: 1.03; } }
 .floater { position: absolute; left: 0; top: 0; font-weight: 900; color: #2fbf71; text-shadow: 0 2px 0 #fff, 0 0 6px #fff; font-size: 1.2em; pointer-events: none; }
 .floater.big { font-size: 1.6em; color: #e69a00; }
 .tut-hand { position: absolute; left: 0; top: 0; font-size: 44px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); pointer-events: none; display: none; }
