@@ -39,7 +39,13 @@ class YouTubePlatform implements PlatformService {
   onAudioEnabledChange(cb: (e: boolean) => void) { this.yt.system.onAudioEnabledChange?.(cb); }
   onPause(cb: () => void) { this.yt.system.onPause?.(cb); }
   onResume(cb: () => void) { this.yt.system.onResume?.(cb); }
-  sendScore(value: number) { this.yt.engagement?.sendScore?.({ value: Math.floor(value) }); }
+  private bestSent = -1;
+  sendScore(value: number) {
+    const v = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(value)));
+    if (v <= this.bestSent) return;
+    this.bestSent = v;
+    void Promise.resolve(this.yt.engagement?.sendScore?.({ value: v })).catch(() => { this.bestSent = -1; });
+  }
   logError(message: string) { this.yt.health?.logError?.(message); }
   get showRewardedAd() {
     const fn = this.yt.ads?.requestRewardedAd;
@@ -52,7 +58,10 @@ class YouTubePlatform implements PlatformService {
 
 const SAVE_KEY = 'harvest-lane-save';
 
-/** Dev stub: localStorage saves, document visibility as pause, browser language. */
+/**
+ * Stand-in used only outside YouTube Playables (local dev, the GitHub Pages demo).
+ * Inside Playables none of this runs: saves, pause and language come from the SDK only.
+ */
 class BrowserPlatform implements PlatformService {
   readonly name = 'browser';
   firstFrameReady() { console.info('[platform] firstFrameReady'); }
@@ -63,11 +72,11 @@ class BrowserPlatform implements PlatformService {
   async saveData(data: string) {
     try { localStorage.setItem(SAVE_KEY, data); } catch { /* storage full or blocked */ }
   }
-  async getLanguage() { return null; }
+  async getLanguage() { return new URLSearchParams(location.search).get('lang'); }
   isAudioEnabled() { return true; }
   onAudioEnabledChange() { /* browser has no platform mute */ }
-  onPause() { /* handled via visibilitychange in main */ }
-  onResume() { /* handled via visibilitychange in main */ }
+  onPause(cb: () => void) { document.addEventListener('visibilitychange', () => { if (document.hidden) cb(); }); }
+  onResume(cb: () => void) { document.addEventListener('visibilitychange', () => { if (!document.hidden) cb(); }); }
   sendScore() { /* no-op */ }
   logError(message: string) { console.error('[platform]', message); }
 }

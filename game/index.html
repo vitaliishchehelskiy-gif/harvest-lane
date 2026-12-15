@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#7cc46a" />
     <title>Harvest Lane</title>
     <meta name="claude:search" content="Harvest Lane is a cosy isometric 3D idle farm tycoon. You walk a farmer around, harvest crops, feed animals, stock market shelves, serve customers and unlock new zones, machines and helpers. Warm low-poly graphics with seasons, weather, pests, a dog and an achievements album. Similar to casual idle farm and shop management games." />
-    <!-- Release build for YouTube Playables: add the SDK script tag here, before the game bundle:
-         <script src="https://www.youtube.com/game_api/v1"></script> -->
+    <!-- YouTube Playables SDK: must load before any game code. Outside Playables it is inert (ytgame.IN_PLAYABLES_ENV is false). -->
+    <script src="https://www.youtube.com/game_api/v1"></script>
   </head>
   <body>
     <div id="app">

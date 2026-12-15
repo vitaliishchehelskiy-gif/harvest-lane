@@ -214,6 +214,8 @@
   "ui.crystalShop": "Лавка 💎",
   "ui.achievements": "Достижения",
   "ui.claimed": "Получено",
+  "ui.farmDone": "🏆 Ферма построена!",
+  "ui.farmDoneGo": "Переезжай на новую →",
   "ui.move": "Переезд",
   "ui.moveGo": "Переехать!",
   "ui.moveConfirm": "Точно? Всё начнётся заново",

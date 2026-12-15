@@ -282,7 +282,9 @@ html.reduce-motion .pulse, html.reduce-motion .bubble.price.ok { animation: none
 .mock-ad .secondary { width: auto; padding: 0 24px; color: var(--ink); }
 
 html.portrait .goal { max-width: calc(100vw - 230px); min-width: 130px; }
-@media (max-width: 380px) { .goal { display: none !important; } }
+@media (max-width: 380px) { .goal:not(.done) { display: none !important; } }
+.goal.done { cursor: pointer; pointer-events: auto; }
+.goal.done b { color: var(--orange); }
 @media (max-width: 520px), (pointer: coarse) { .hint:not(.touch) { display: none; } }
 
 /* ---------- seasons, weather, crystals, board, pests, achievements ---------- */
@@ -364,3 +366,10 @@ html.portrait .goal { max-width: calc(100vw - 230px); min-width: 130px; }
   .bubble.truck, .bubble.board { padding: 3px 7px 5px; }
 }
 @media (max-width: 380px) { .tasks { width: calc(100vw - 172px); } }
+
+/* Short landscape screens (up to 32:9): daily gift days in one row so the claim button stays visible. */
+@media (max-height: 500px) and (min-aspect-ratio: 3/2) {
+  .panel:has(.days) { width: min(640px, 94vw); }
+  .days { grid-template-columns: repeat(7, 1fr); }
+  .center { gap: 6px; padding: 4px; }
+}

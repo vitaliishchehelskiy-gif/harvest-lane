@@ -37,7 +37,7 @@ export class AudioService {
     this.master.connect(this.ctx.destination);
     this.applyVolumes();
     this.nextNoteTime = this.ctx.currentTime + 0.1;
-    this.musicTimer = window.setInterval(() => this.scheduleMusic(), 100);
+    if (!this.paused) this.musicTimer = window.setInterval(() => this.scheduleMusic(), 100);
   }
 
   get started() { return this.ctx !== null; }
@@ -51,13 +51,23 @@ export class AudioService {
     if (!this.ctx || !this.settings) return;
     const s = this.settings;
     const t = this.ctx.currentTime;
-    this.master.gain.setTargetAtTime(this.platformEnabled ? (s.master / 100) * 0.9 : 0, t, 0.03);
+    this.master.gain.setTargetAtTime(this.platformEnabled ? 0.9 : 0, t, 0.03);
     this.musicBus.gain.setTargetAtTime(s.musicOn ? (s.music / 100) * 0.35 : 0, t, 0.05);
     this.sfxBus.gain.setTargetAtTime(s.sfxOn ? s.sfx / 100 : 0, t, 0.03);
   }
 
-  pause() { this.paused = true; void this.ctx?.suspend(); }
-  resume() { this.paused = false; if (this.ctx) { void this.ctx.resume(); this.nextNoteTime = this.ctx.currentTime + 0.1; } }
+  pause() {
+    this.paused = true;
+    if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = 0; }
+    void this.ctx?.suspend();
+  }
+  resume() {
+    this.paused = false;
+    if (!this.ctx) return;
+    void this.ctx.resume();
+    this.nextNoteTime = this.ctx.currentTime + 0.1;
+    if (!this.musicTimer) this.musicTimer = window.setInterval(() => this.scheduleMusic(), 100);
+  }
 
   private tone(freq: number, start: number, dur: number, type: OscillatorType, vol: number, bus: GainNode, slideTo?: number) {
     const ctx = this.ctx!;

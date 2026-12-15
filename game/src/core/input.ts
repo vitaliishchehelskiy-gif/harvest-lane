@@ -130,7 +130,7 @@ export class Input {
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT') return;
     this.setDevice('keyboard');
-    for (const l of this.listeners) if (l.key === e.code) { l.cb(); e.preventDefault(); return; }
+    for (const l of this.listeners) if (l.key === e.code) { l.cb(); if (e.code !== 'Escape') e.preventDefault(); return; }
     if (!this.enabled) return;
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
       this.keys.add(e.code);

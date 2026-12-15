@@ -89,7 +89,7 @@ export class UI {
     this.trophyBtn.append(h('i', { class: 'dot' }));
     this.root.append(h('div', { class: 'hud-left' }, gear, this.upBtn, this.trophyBtn, bonusWrap));
 
-    this.goal = h('div', { class: 'goal' });
+    this.goal = h('div', { class: 'goal', onclick: () => { if (!this.w.currentZone) this.openTrophies(); } });
     const tasks = h('div', { class: 'tasks' }, this.goal);
     this.root.append(tasks);
     this.questEl = h('button', { class: 'quest', onclick: () => { if (claimQuest(this.w)) this.host.sfx('fanfare'); } });
@@ -127,7 +127,7 @@ export class UI {
       this.hint.className = 'hint';
       const k = (key: string, label: string) => `<span class="key">${key}</span><span>${label}</span>`;
       this.hint.innerHTML = `<span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span><span>${t('hint.move')}</span>`
-        + k('U', t('hint.upgrades')) + k('M', t('hint.sound')) + k('Esc', t('hint.menu'));
+        + k('U', t('hint.upgrades')) + k('Esc', t('hint.menu'));
     }
   }
 
@@ -175,7 +175,10 @@ export class UI {
       this.goal.style.display = '';
       this.goal.innerHTML = `<small>${t('ui.nextGoal')}</small><div class="row"><b>${t(`zone.${z.id}`)}</b><span>${coinHtml()}${fmt(this.w.zoneLeft)}</span></div><i class="bar"><i style="width:${pct.toFixed(0)}%"></i></i>`;
     } else {
-      this.goal.style.display = 'none';
+      // Every zone is bought: say so and point at the move to a new farm.
+      this.goal.style.display = '';
+      this.goal.classList.add('done');
+      this.goal.innerHTML = `<small>${t('ui.farmDone')}</small><div class="row"><b>${t('ui.farmDoneGo')}</b></div>`;
     }
     this.renderQuest();
     this.renderContest();
@@ -583,7 +586,7 @@ export class UI {
     const auto = s.quality === 'auto' ? ` (${t(`q.${s.autoQuality}`)})` : '';
 
     return h('div', {},
-      section('set.sound'), muted, slider('master'), slider('music'), slider('sfx'),
+      section('set.sound'), muted, slider('music'), slider('sfx'),
       toggle('musicOn', t('set.musicOn')), toggle('sfxOn', t('set.sfxOn')),
       section('set.graphics'),
       seg<Quality>((['auto', 'low', 'medium', 'high'] as Quality[]).map((q) => ({ v: q, label: t(`q.${q}`) + (q === 'auto' ? auto : '') })), s.quality, (v) => set('quality', v)),

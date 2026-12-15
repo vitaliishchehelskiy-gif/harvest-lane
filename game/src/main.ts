@@ -46,11 +46,14 @@ class Game {
   private idleT = 0;
   private stuckPulsed = false;
   private started = false;
+  private rafId = 0;
 
   constructor(private platform: PlatformService) {}
 
   get s(): SaveState { return this.world.s; }
   get paused() { return this.pauseReasons.size > 0; }
+  /** Platform pause (YouTube onPause): all execution stops, rendering included. Modals only pause the simulation. */
+  private get frozen() { return this.pauseReasons.has('platform'); }
 
   async boot() {
     const blob = await this.platform.loadData().catch(() => '');
@@ -105,15 +108,13 @@ class Game {
       this.ui.showOffline(offline.seconds, offline.amount, this.ads.isAvailable('offline2x'), (double) => this.claimOffline(offline.amount, double));
     }
     this.started = true;
-    requestAnimationFrame(this.frame);
+    if (!this.frozen) this.rafId = requestAnimationFrame(this.frame);
   }
 
   // ---------- platform, pause, input ----------
   private bindSystem() {
     window.addEventListener('resize', () => this.onResize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 200));
-    document.addEventListener('visibilitychange', () => this.setPaused('hidden', document.hidden));
-    window.addEventListener('pagehide', () => this.save());
     this.platform.onPause(() => this.setPaused('platform', true));
     this.platform.onResume(() => this.setPaused('platform', false));
     this.audio.setPlatformEnabled(this.platform.isAudioEnabled());
@@ -123,13 +124,6 @@ class Game {
 
     this.input.on('KeyU', () => this.ui.toggleUpgrades());
     this.input.on('Escape', () => this.ui.toggleSettings());
-    this.input.on('KeyM', () => {
-      const st = this.s.settings;
-      const on = !(st.musicOn || st.sfxOn);
-      st.musicOn = on; st.sfxOn = on;
-      this.applySettings();
-      this.ui.toast(on ? t('toast.soundOn') : t('toast.soundOff'));
-    });
     this.input.onDeviceChange(() => this.ui.renderHint());
   }
 
@@ -147,6 +141,7 @@ class Game {
       this.last = performance.now(); // no time jump after resume
       this.acc = 0;
     }
+    if (!this.frozen && !this.rafId && this.started) this.rafId = requestAnimationFrame(this.frame);
   }
 
   private onResize() {
@@ -177,7 +172,8 @@ class Game {
 
   // ---------- main loop ----------
   private frame = (ts: number) => {
-    requestAnimationFrame(this.frame);
+    if (this.frozen) { this.rafId = 0; return; }
+    this.rafId = requestAnimationFrame(this.frame);
     const minGap = this.s.settings.fps === 30 ? 1000 / 30 - 2 : 0;
     if (ts - this.lastRender < minGap) return;
     const dt = Math.min(0.25, Math.max(0, (ts - (this.last || ts)) / 1000));
@@ -266,6 +262,7 @@ class Game {
         analytics.once('funnel_first_purchase', { t: Math.round(this.s.playTime) });
         this.audio.layers = this.s.zoneIndex >= 5 ? 3 : this.s.zoneIndex >= 2 ? 2 : 1;
         this.announceZone(e.id);
+        if (!this.world.currentZone) { this.audio.play('fanfare'); this.ui.toast(`${t('ui.farmDone')} ${t('ui.farmDoneGo')}`); }
         this.save();
         break;
       case 'hire':

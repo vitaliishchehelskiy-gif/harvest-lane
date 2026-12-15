@@ -19,7 +19,7 @@ export function resolveLanguage(platformLang: string | null, saved: string | nul
     const code = l.toLowerCase().split(/[-_]/)[0];
     return DICTS[code] ? code : null;
   };
-  return pick(saved) ?? pick(platformLang) ?? pick(navigator.language) ?? 'en';
+  return pick(saved) ?? pick(platformLang) ?? 'en';
 }
 
 export function setLanguage(code: string) {

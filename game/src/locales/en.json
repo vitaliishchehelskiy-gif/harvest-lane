@@ -214,6 +214,8 @@
   "ui.crystalShop": "💎 Shop",
   "ui.achievements": "Achievements",
   "ui.claimed": "Claimed",
+  "ui.farmDone": "🏆 Farm complete!",
+  "ui.farmDoneGo": "Move to a new farm →",
   "ui.move": "Move",
   "ui.moveGo": "Move!",
   "ui.moveConfirm": "Sure? Everything restarts",
