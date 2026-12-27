@@ -34,7 +34,7 @@ class Game {
   input!: Input;
   ui!: UI;
   ads!: RewardedAds;
-  readonly audio = __PLAYGAMA__ ? new SampleAudio() : new AudioService();
+  readonly audio = __PORTAL__ ? new SampleAudio() : new AudioService();
   private pauseReasons = new Set<string>();
   private acc = 0;
   private payTick = 0;
@@ -129,6 +129,7 @@ class Game {
       this.ui.showOffline(offline.seconds, offline.amount, this.ads.isAvailable('offline2x'), (double) => this.claimOffline(offline.amount, double));
     }
     this.started = true;
+    this.reportGameplay();
     this.rafId = requestAnimationFrame(this.frame);
   }
 
@@ -161,7 +162,7 @@ class Game {
 
     this.input.on('KeyU', () => this.ui.toggleUpgrades());
     // Playgama reserves Esc (it leaves full screen), so its build has a sound key instead.
-    if (__PLAYGAMA__) this.input.on('KeyM', () => this.ui.toggleMute());
+    if (__PORTAL__) this.input.on('KeyM', () => this.ui.toggleMute());
     else this.input.on('Escape', () => this.ui.toggleSettings());
     this.input.onDeviceChange(() => this.ui.renderHint());
   }
@@ -181,6 +182,12 @@ class Game {
       if (!this.paused && wasPaused) this.acc = 0;
     }
     if (this.frozen !== wasFrozen) this.setFrozen(this.frozen);
+    this.reportGameplay();
+  }
+
+  /** Menus are a break in the gameplay; a hidden tab is not, the host notices that itself. */
+  private reportGameplay() {
+    if (this.started) this.platform.gameplay?.(![...this.pauseReasons].some((r) => r !== 'platform'));
   }
 
   /** Stops or restarts everything that runs outside the simulation: rendering, timers, animations, UI. */
@@ -568,7 +575,7 @@ class Game {
     const { rewarded } = await this.ads.show(id);
     if (!rewarded) { this.ui.toast(t('toast.adNoReward')); return; }
     const B = BALANCE.bonuses;
-    if (!__PLAYGAMA__ && id === 'wheel') {
+    if (!__PORTAL__ && id === 'wheel') {
       this.s.cooldowns.wheel = Date.now() + B.wheel.cooldown * 1000;
       this.ui.close();
       this.spinWheel();

@@ -39,8 +39,8 @@ export interface UIHost {
 }
 
 /** The wheel is a game of chance, which Playgama does not accept. */
-const BONUSES: BonusId[] = __PLAYGAMA__ ? ['income2x', 'superSpeed', 'tempHelper'] : ['income2x', 'superSpeed', 'tempHelper', 'wheel'];
-const watchLabel = () => `▶ ${t(__PLAYGAMA__ ? 'ui.watchAd' : 'ui.watch')}`;
+const BONUSES: BonusId[] = __PORTAL__ ? ['income2x', 'superSpeed', 'tempHelper'] : ['income2x', 'superSpeed', 'tempHelper', 'wheel'];
+const watchLabel = () => `▶ ${t(__PORTAL__ ? 'ui.watchAd' : 'ui.watch')}`;
 
 type Tab = 'workers' | 'machines' | 'animals' | 'market';
 
@@ -96,7 +96,7 @@ export class UI {
     const bonusWrap = h('div', { class: 'bonus-wrap' }, this.bonusBtn, this.bonusTimer);
     this.trophyBtn = btn('trophy', t('ui.trophies'), '🏆', () => this.openTrophies());
     this.trophyBtn.append(h('i', { class: 'dot' }));
-    if (__PLAYGAMA__) this.muteBtn = btn('mute', t('set.sound'), '', () => this.toggleMute());
+    if (__PORTAL__) this.muteBtn = btn('mute', t('set.sound'), '', () => this.toggleMute());
     this.root.append(h('div', { class: 'hud-left' }, gear, this.muteBtn, this.upBtn, this.trophyBtn, bonusWrap));
     this.renderMute();
 
@@ -138,7 +138,7 @@ export class UI {
       this.hint.className = 'hint';
       const k = (key: string, label: string) => `<span class="key">${key}</span><span>${label}</span>`;
       this.hint.innerHTML = `<span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span><span>${t('hint.move')}</span>`
-        + k('U', t('hint.upgrades')) + (__PLAYGAMA__ ? k('M', t('hint.sound')) : k('Esc', t('hint.menu')));
+        + k('U', t('hint.upgrades')) + (__PORTAL__ ? k('M', t('hint.sound')) : k('Esc', t('hint.menu')));
     }
   }
 
@@ -631,13 +631,13 @@ export class UI {
       h('div', { class: 'row' }, h('span', {}, t('set.resolution')),
         seg<number>([{ v: 0.6, label: '60%' }, { v: 0.8, label: '80%' }, { v: 1, label: '100%' }], s.resolution, (v) => set('resolution', v))),
       toggle('shadows', t('set.shadows')),
-      ...(__PLAYGAMA__ && !this.host.isTouch() ? [] : [
+      ...(__PORTAL__ && !this.host.isTouch() ? [] : [
         section('set.controls'),
         seg<Settings['joystick']>([{ v: 'floating', label: t('set.floating') }, { v: 'fixed', label: t('set.fixed') }], s.joystick, (v) => set('joystick', v)),
         toggle('leftHanded', t('set.leftHanded')),
         toggle('vibration', t('set.vibration')),
       ]),
-      __PLAYGAMA__ ? h('h3', {}, `:ic-globe: ${t('set.language')}`) : section('set.language'),
+      __PORTAL__ ? h('h3', {}, `:ic-globe: ${t('set.language')}`) : section('set.language'),
       h('div', { class: 'langs' }, ...LANGUAGES.map((l) => h('button', {
         class: l.code === getLanguage() ? 'on' : '', lang: l.code,
         onclick: () => { s.lang = l.code; this.host.setLanguage(l.code); this.host.applySettings(); },
@@ -646,7 +646,7 @@ export class UI {
       toggle('reduceMotion', t('set.reduceMotion')),
       toggle('largeText', t('set.largeText')),
       section('set.data'),
-      h('div', { class: 'row foot' }, resetBtn, h('small', {}, `${__PLAYGAMA__ ? 'Harvest Lane · ' : ''}${t('set.version')} ${this.host.version}`)),
+      h('div', { class: 'row foot' }, resetBtn, h('small', {}, `${__PORTAL__ ? 'Harvest Lane · ' : ''}${t('set.version')} ${this.host.version}`)),
       h('small', { class: 'credits' }, t('set.credits')),
     );
   }
@@ -698,7 +698,7 @@ export class UI {
       h('small', {}, t('offline.sub', { time: fmtDuration(seconds) })),
       coins,
       h('div', { class: 'big-amount' }, coin(), `+${fmt(amount)}`),
-      adsAvailable ? h('button', { class: 'cta', onclick: () => void claim(true) }, `▶ ${t(__PLAYGAMA__ ? 'offline.claim2xAd' : 'offline.claim2x')}`, h('span', { class: 'pill' }, fmt(amount * 2))) : null,
+      adsAvailable ? h('button', { class: 'cta', onclick: () => void claim(true) }, `▶ ${t(__PORTAL__ ? 'offline.claim2xAd' : 'offline.claim2x')}`, h('span', { class: 'pill' }, fmt(amount * 2))) : null,
       h('button', { class: 'secondary', onclick: () => void claim(false) }, t('offline.claim', { n: fmt(amount) })),
       h('small', { class: 'note' }, t('offline.limit', { time: fmtDuration(eco.offlineLimitSec(this.w.s)) })),
     );

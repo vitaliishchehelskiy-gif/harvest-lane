@@ -1,4 +1,5 @@
 node_modules/
 dist/
 dist-playgama/
-harvest-lane-playgama.zip
+dist-crazygames/
+harvest-lane-*.zip

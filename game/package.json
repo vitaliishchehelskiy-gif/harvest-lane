@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:playgama": "tsc --noEmit && vite build --mode playgama && node tools/zip-playgama.mjs",
+    "build:playgama": "tsc --noEmit && vite build --mode playgama && node tools/zip-portal.mjs playgama",
+    "build:crazygames": "tsc --noEmit && vite build --mode crazygames && node tools/zip-portal.mjs crazygames",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

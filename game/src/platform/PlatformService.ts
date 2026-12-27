@@ -1,6 +1,7 @@
 /**
  * The only place that knows about the host platform.
- * Release: YouTube Playables SDK (global `ytgame`) or, in the Playgama build, Playgama Bridge (global `bridge`).
+ * Release: YouTube Playables SDK (global `ytgame`), in the Playgama build Playgama Bridge (global `bridge`),
+ * in the CrazyGames build the CrazyGames SDK v3 (global `CrazyGames.SDK`).
  * Development: a browser stub with the same methods.
  * Verify method names against the current Playables docs before release.
  */
@@ -14,6 +15,8 @@ export interface PlatformService {
   readonly deviceType?: 'mobile' | 'tablet' | 'desktop' | 'tv';
   firstFrameReady(): void;
   gameReady(): void;
+  /** The player starts playing, or stops because a menu opened. */
+  gameplay?(active: boolean): void;
   loadData(): Promise<string>;
   saveData(data: string): Promise<void>;
   /** Pushes buffered saves out before the page goes away. */
@@ -33,7 +36,7 @@ export interface PlatformService {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
-  interface Window { ytgame?: any }
+  interface Window { ytgame?: any; CrazyGames?: any }
 }
 
 class YouTubePlatform implements PlatformService {
@@ -167,8 +170,57 @@ class BrowserPlatform implements PlatformService {
   logError(message: string) { console.error('[platform]', message); }
 }
 
+/**
+ * CrazyGames, Basic Launch: ads are switched off there and offers without effect are not allowed, so this class has none
+ * and the game hides every "watch ad" button.
+ */
+export class CrazyGamesPlatform implements PlatformService {
+  readonly name = 'crazygames';
+  private loaded = false;
+  private playing = false;
+  constructor(private sdk: any) {}
+
+  async init() {
+    await this.sdk.init();
+    this.sdk.game.loadingStart();
+  }
+  get deviceType() { return this.sdk.user.systemInfo?.device?.type; }
+  firstFrameReady() { /* CrazyGames measures loading up to the first gameplayStart */ }
+  gameReady() { this.sdk.game.loadingStop(); }
+  gameplay(active: boolean) {
+    if (active === this.playing) return;
+    this.playing = active;
+    if (active) this.sdk.game.gameplayStart(); else this.sdk.game.gameplayStop();
+  }
+
+  async loadData() {
+    const data = this.sdk.data.getItem('save') ?? '';
+    this.loaded = true;
+    return data;
+  }
+  /** Saving is allowed only after a successful load, or it could overwrite existing progress. */
+  async saveData(data: string) {
+    if (!this.loaded) throw new Error('save data was not loaded');
+    this.sdk.data.setItem('save', data);
+  }
+  /** The SDK sends writes to the account about a second later and offers nothing to wait for. */
+  async flush() { await new Promise((r) => setTimeout(r, 1500)); }
+
+  async getLanguage() { return this.sdk.user.systemInfo?.locale ?? null; }
+  isAudioEnabled() { return !this.sdk.game.settings?.muteAudio; }
+  onAudioEnabledChange(cb: (e: boolean) => void) {
+    this.sdk.game.addSettingsChangeListener((s: { muteAudio?: boolean }) => cb(!s.muteAudio));
+  }
+  onPause(cb: () => void) { document.addEventListener('visibilitychange', () => { if (document.hidden) cb(); }); }
+  onResume(cb: () => void) { document.addEventListener('visibilitychange', () => { if (!document.hidden) cb(); }); }
+  sendScore() { /* no leaderboard */ }
+  logError(message: string) { console.error('[harvest-lane]', message); }
+}
+
 export function createPlatform(): PlatformService {
-  if (__PLAYGAMA__) return new BridgePlatform((window as any).bridge);
+  // Without the SDK script (blocked or offline) the game still runs, saving in the browser.
+  if (__CRAZYGAMES__) return window.CrazyGames?.SDK ? new CrazyGamesPlatform(window.CrazyGames.SDK) : new BrowserPlatform();
+  if (__PORTAL__) return new BridgePlatform((window as any).bridge);
   const yt = window.ytgame;
   if (yt && yt.IN_PLAYABLES_ENV) return new YouTubePlatform(yt);
   return new BrowserPlatform();

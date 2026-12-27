@@ -33,7 +33,7 @@ const MODEL: Record<string, Cell> = {
 
 /** Things that share an emoji with something else but have a picture of their own here. */
 const OWN = new Set(['arch', 'scarecrow', 'fisher', 'hat-crown', 'smokehouse']);
-export const own = (id: string, code: string) => (__PLAYGAMA__ && OWN.has(id) ? `:ic-${id}:` : code);
+export const own = (id: string, code: string) => (__PORTAL__ && OWN.has(id) ? `:ic-${id}:` : code);
 
 const cloud = (fill: string) => `<path d="M9 21a5 5 0 0 1 .6-10A7 7 0 0 1 23 12.5a4.3 4.3 0 0 1 0 8.5z" fill="${fill}" stroke="#7f98ad" stroke-width="1.3"/>`;
 const petals = (n: number, r: number, d: number, fill: string, core: string) =>
@@ -88,7 +88,7 @@ let codes: RegExp | null = null;
 
 /** Builds the lookup, adds the style sheet and waits for the atlas, so that no icon appears late. */
 export async function loadIcons(): Promise<void> {
-  if (!__PLAYGAMA__) return;
+  if (!__PORTAL__) return;
   const rows = Math.ceil(ATLAS.length / COLS);
   ATLAS.forEach((name, i) => {
     const x = ((i % COLS) / (COLS - 1)) * 100, y = (Math.floor(i / COLS) / (rows - 1)) * 100;
@@ -116,13 +116,13 @@ export async function loadIcons(): Promise<void> {
 
 /** Replaces the icon codes in an HTML string. */
 export function rich(html: string): string {
-  if (!__PLAYGAMA__ || !codes) return html;
+  if (!__PORTAL__ || !codes) return html;
   return html.replace(codes, (code) => MARKUP.get(code)!).replace(/\uFE0F/g, '');
 }
 
 /** Puts plain text into an element, with its icon codes drawn. */
 export function setText(el: HTMLElement, text: string) {
-  if (!__PLAYGAMA__) { el.textContent = text; return; }
+  if (!__PORTAL__) { el.textContent = text; return; }
   const safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const html = rich(safe);
   if (html === safe) { el.append(text); return; }

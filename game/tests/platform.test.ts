@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Timers } from '../src/core/timers';
 import { bestScore, migrate, newState, prestigeState } from '../src/game/state';
-import { BridgePlatform, createPlatform } from '../src/platform/PlatformService';
+import { BridgePlatform, CrazyGamesPlatform, createPlatform } from '../src/platform/PlatformService';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -110,5 +110,46 @@ describe('timers', () => {
     expect(cb).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(cb).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CrazyGames platform', () => {
+  const make = () => {
+    const store = new Map<string, string>();
+    const game = {
+      settings: { muteAudio: false }, addSettingsChangeListener: vi.fn(),
+      loadingStart: vi.fn(), loadingStop: vi.fn(), gameplayStart: vi.fn(), gameplayStop: vi.fn(),
+    };
+    const data = { getItem: vi.fn((k: string) => store.get(k) ?? null), setItem: vi.fn((k: string, v: string) => { store.set(k, v); }) };
+    const sdk = { init: vi.fn(async () => {}), game, data, user: { systemInfo: { locale: 'ru-RU', device: { type: 'tablet' } } } };
+    return { sdk, game, data, p: new CrazyGamesPlatform(sdk) as import('../src/platform/PlatformService').PlatformService };
+  };
+
+  it('never saves before a successful load', async () => {
+    const { p, data } = make();
+    data.getItem.mockImplementationOnce(() => { throw new Error('net'); });
+    await expect(p.loadData()).rejects.toThrow();
+    await expect(p.saveData('x')).rejects.toThrow();
+    expect(await p.loadData()).toBe('');
+    await p.saveData('x');
+    expect(await p.loadData()).toBe('x');
+  });
+
+  it('reports each start and stop of the gameplay once', () => {
+    const { p, game } = make();
+    [true, true, false, false, true].forEach((on) => p.gameplay!(on));
+    expect(game.gameplayStart).toHaveBeenCalledTimes(2);
+    expect(game.gameplayStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows the mute setting, locale and device of the site, and offers no ads', async () => {
+    const { p, game } = make();
+    const on = vi.fn();
+    p.onAudioEnabledChange(on);
+    game.addSettingsChangeListener.mock.calls[0][0]({ muteAudio: true });
+    expect(on).toHaveBeenCalledWith(false);
+    game.settings.muteAudio = true;
+    expect(p.isAudioEnabled()).toBe(false);
+    expect([await p.getLanguage(), p.deviceType, p.showRewardedAd]).toEqual(['ru-RU', 'tablet', undefined]);
   });
 });

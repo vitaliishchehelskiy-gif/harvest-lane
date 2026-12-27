@@ -15,7 +15,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   }
   for (const c of children) {
     if (c === null || c === undefined || c === false) continue;
-    if (__PLAYGAMA__ && typeof c === 'string') setText(el, c); else el.append(c);
+    if (__PORTAL__ && typeof c === 'string') setText(el, c); else el.append(c);
   }
   return el;
 }
