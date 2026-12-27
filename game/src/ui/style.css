@@ -21,7 +21,7 @@ html.large-text { --fs: 18px; }
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: #8fcf6e;
   font-family: var(--font); font-size: var(--fs); color: var(--ink);
-  user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: none;
+  user-select: none; -webkit-touch-callout: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: none;
 }
 #app { position: fixed; inset: 0; }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
@@ -301,7 +301,7 @@ html.portrait .goal { max-width: calc(100vw - 230px); min-width: 130px; }
 .bubble.pest .pat { background: #ff5a4a; height: 4px; }
 @keyframes pestShake { 0%,100% { margin-left: 0 } 25% { margin-left: -2px } 75% { margin-left: 2px } }
 .bubble.board { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 9px 6px; background: #fffaf0; border: 2px solid #c98f5a; }
-.bubble.board small { font-size: .7em; color: #8a5a3a; font-weight: 800; }
+.bubble.board small { font-size: .85em; color: #8a5a3a; font-weight: 800; }
 .bubble.board .row { font-size: .88em; white-space: nowrap; }
 .bubble.board .row small { color: #7c5cff; }
 .bubble.board .row.ok { color: #2f9a4f; text-decoration: line-through; }
@@ -372,4 +372,31 @@ html.portrait .goal { max-width: calc(100vw - 230px); min-width: 130px; }
   .panel:has(.days) { width: min(640px, 94vw); }
   .days { grid-template-columns: repeat(7, 1fr); }
   .center { gap: 6px; padding: 4px; }
+}
+
+/* ---------- drawn icons (Playgama build) ---------- */
+.ic { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; background: center / contain no-repeat; }
+.ic-mono { width: 1.05em; height: 1.05em; vertical-align: -.16em; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.hud-btn.mute { background: #2f9ec4; }
+.hud-btn.mute .ic { width: 28px; height: 28px; vertical-align: 0; }
+.hud-btn.trophy:has(.ic) { background: #a8483a; }
+.hud-btn.trophy .ic { width: 1.5em; height: 1.5em; vertical-align: 0; }
+
+/* Smallest phones: long words in the menus must fit. */
+@media (max-width: 380px) {
+  .tabs { gap: 4px; }
+  .tab { font-size: .76em; padding: 6px 2px; min-width: 0; }
+  .card { gap: 8px; padding: 8px; }
+  .card .who { width: 68px; font-size: .7em; }
+  .buy { padding: 6px 8px; gap: 4px; font-size: .84em; }
+  .buy > :first-child { min-width: 0; }
+
+  .seg button { padding: 4px 6px; font-size: .88em; }
+  .row { flex-wrap: wrap; }
+  .row .seg { flex: 0 1 auto; }
+}
+@media (max-width: 480px) {
+  .card.promo { flex-wrap: wrap; }
+  .card.promo .lines { flex: 1 1 60%; }
+  .card.promo .watch { width: 100%; }
 }

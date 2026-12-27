@@ -1,14 +1,23 @@
 /**
  * The only place that knows about the host platform.
- * Release: YouTube Playables SDK (global `ytgame`). Development: a browser stub with the same methods.
+ * Release: YouTube Playables SDK (global `ytgame`) or, in the Playgama build, Playgama Bridge (global `bridge`).
+ * Development: a browser stub with the same methods.
  * Verify method names against the current Playables docs before release.
  */
 export interface PlatformService {
   readonly name: string;
+  /** Must finish before anything else is used, loaded or drawn. */
+  init?(): Promise<void>;
+  /** Share of the game that is loaded, 0..1. */
+  loadProgress?(share: number): void;
+  /** What the host says the player holds; undefined when it does not tell. */
+  readonly deviceType?: 'mobile' | 'tablet' | 'desktop' | 'tv';
   firstFrameReady(): void;
   gameReady(): void;
   loadData(): Promise<string>;
   saveData(data: string): Promise<void>;
+  /** Pushes buffered saves out before the page goes away. */
+  flush?(): Promise<void>;
   getLanguage(): Promise<string | null>;
   isAudioEnabled(): boolean;
   onAudioEnabledChange(cb: (enabled: boolean) => void): void;
@@ -18,6 +27,8 @@ export interface PlatformService {
   logError(message: string): void;
   /** Optional rewarded-ad hook; undefined when the platform has none. */
   showRewardedAd?(placement: string): Promise<boolean>;
+  /** Optional full-screen ad for a natural pause; how often it really appears is up to the platform. */
+  showInterstitialAd?(placement: string): void;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -65,6 +76,72 @@ class YouTubePlatform implements PlatformService {
   }
 }
 
+/** Playgama Bridge: one SDK in front of all the platforms Playgama publishes to. */
+export class BridgePlatform implements PlatformService {
+  readonly name = 'playgama';
+  private loaded = false;
+  private adBusy = false;
+  constructor(private b: any) {}
+
+  async init() { await this.b.initialize(); }
+  loadProgress(share: number) { this.b.setGameLoadingProgress(Math.round(Math.min(1, Math.max(0, share)) * 100)); }
+  get deviceType() { return this.b.device.type; }
+  firstFrameReady() { /* Bridge has one message, sent by gameReady */ }
+  gameReady() { this.message('game_ready'); }
+  private message(name: string) { void Promise.resolve(this.b.platform.sendMessage(name)).catch(() => {}); }
+
+  async loadData() {
+    // `false`: the save is a string, it must not come back parsed.
+    const data = await this.b.storage.get('save', false);
+    this.loaded = true;
+    if (data === null || data === undefined) return '';
+    return typeof data === 'string' ? data : JSON.stringify(data);
+  }
+  /** Saving is allowed only after a successful load, or it could overwrite existing progress. */
+  async saveData(data: string) {
+    if (!this.loaded) throw new Error('save data was not loaded');
+    await this.b.storage.set('save', data);
+  }
+  async flush() { await this.b.storage.flush?.(); }
+
+  async getLanguage() { return this.b.platform.language ?? null; }
+  isAudioEnabled() { return this.b.platform.isAudioEnabled !== false; }
+  onAudioEnabledChange(cb: (e: boolean) => void) { this.b.platform.on(this.b.EVENT_NAME.AUDIO_STATE_CHANGED, cb); }
+  onPause(cb: () => void) {
+    this.b.platform.on(this.b.EVENT_NAME.PAUSE_STATE_CHANGED, (paused: boolean) => { if (paused) cb(); });
+    if (this.b.platform.isPaused) cb();
+  }
+  onResume(cb: () => void) {
+    this.b.platform.on(this.b.EVENT_NAME.PAUSE_STATE_CHANGED, (paused: boolean) => { if (!paused) cb(); });
+  }
+  sendScore() { /* no leaderboard */ }
+  logError(message: string) { console.error('[harvest-lane]', message); }
+
+  get showRewardedAd() {
+    const ads = this.b.advertisement;
+    if (!ads.isRewardedSupported) return undefined;
+    return (placement: string) => new Promise<boolean>((resolve) => {
+      if (this.adBusy) { resolve(false); return; }
+      this.adBusy = true;
+      const event = this.b.EVENT_NAME.REWARDED_STATE_CHANGED;
+      let rewarded = false;
+      const onState = (state: string) => {
+        if (state === 'rewarded') rewarded = true;
+        if (state !== 'closed' && state !== 'failed') return;
+        ads.off(event, onState);
+        this.adBusy = false;
+        resolve(rewarded);
+      };
+      ads.on(event, onState);
+      ads.showRewarded(placement);
+    });
+  }
+  showInterstitialAd(placement: string) {
+    const ads = this.b.advertisement;
+    if (ads.isInterstitialSupported && !this.adBusy) ads.showInterstitial(placement);
+  }
+}
+
 const SAVE_KEY = 'harvest-lane-save';
 
 /**
@@ -91,6 +168,7 @@ class BrowserPlatform implements PlatformService {
 }
 
 export function createPlatform(): PlatformService {
+  if (__PLAYGAMA__) return new BridgePlatform((window as any).bridge);
   const yt = window.ytgame;
   if (yt && yt.IN_PLAYABLES_ENV) return new YouTubePlatform(yt);
   return new BrowserPlatform();

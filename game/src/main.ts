@@ -9,6 +9,8 @@ import { Overlay } from './render/overlay';
 import { Input } from './core/input';
 import { timers } from './core/timers';
 import { AudioService, Sfx } from './services/audio';
+import { SampleAudio } from './services/samples';
+import { loadIcons, own } from './ui/icons';
 import { ICON } from './render/overlay';
 import { createAds, RewardedAds } from './services/ads';
 import { analytics } from './services/analytics';
@@ -32,7 +34,7 @@ class Game {
   input!: Input;
   ui!: UI;
   ads!: RewardedAds;
-  readonly audio = new AudioService();
+  readonly audio = __PLAYGAMA__ ? new SampleAudio() : new AudioService();
   private pauseReasons = new Set<string>();
   private acc = 0;
   private payTick = 0;
@@ -63,6 +65,7 @@ class Game {
   private get frozen() { return this.pauseReasons.has('platform'); }
 
   async boot() {
+    if (this.platform.init) await this.platform.init();
     // Subscribed before anything else: the host may pause or mute while the game is still loading.
     this.bindPlatform();
     const blob = await this.loadSave();
@@ -73,6 +76,11 @@ class Game {
     setLanguage(lang);
     if (this.frozen) await new Promise<void>((resolve) => { this.onUnfreeze = resolve; });
 
+    if (this.audio instanceof SampleAudio) {
+      await Promise.all([this.audio.load((share) => this.platform.loadProgress?.(share * 0.9)), loadIcons()]);
+      this.audio.layers = this.musicLayers(state.zoneIndex);
+    }
+
     const now = Date.now();
     const offline = loaded ? eco.offlineEarnings(state, now) : { seconds: 0, amount: 0 };
     this.world = new World(state);
@@ -82,7 +90,8 @@ class Game {
     this.renderer = new Renderer(canvas, this.world);
     this.renderer.onCashArrive = () => this.ui?.popMoney();
     this.overlay = new Overlay(document.getElementById('overlay')!, this.world, this.renderer);
-    this.input = new Input(canvas, (x, y) => this.renderer.screenToGround(x, y));
+    const device = this.platform.deviceType;
+    this.input = new Input(canvas, (x, y) => this.renderer.screenToGround(x, y), device && (device === 'mobile' || device === 'tablet' ? 'touch' : 'keyboard'));
     this.ads = createAds(this.platform, ADS_MODE, BALANCE.bonuses.mockAdSeconds, (sec) => this.ui.showMockAd(sec));
     this.ui = new UI({
       world: this.world,
@@ -98,6 +107,7 @@ class Game {
       bonusReadyIn: (id) => this.bonusReadyIn(id),
       sfx: (n) => this.audio.play(n),
       platformMuted: () => this.audio.platformMuted,
+      naturalPause: (placement) => { if (this.s.zoneIndex >= 4) this.platform.showInterstitialAd?.(placement); },
       debugStats: () => this.debugStats(),
       version: VERSION,
     });
@@ -109,6 +119,7 @@ class Game {
 
     // First interactive frame as early as possible, then report readiness.
     this.renderer.render(1, 0, 0, null);
+    this.platform.loadProgress?.(1);
     this.platform.firstFrameReady();
     this.platform.gameReady();
     analytics.log('session_start', { returning: !!loaded, platform: this.platform.name });
@@ -149,7 +160,9 @@ class Game {
     window.addEventListener('user-gesture', () => { this.audio.unlock(); this.audio.applySettings(this.s.settings); });
 
     this.input.on('KeyU', () => this.ui.toggleUpgrades());
-    this.input.on('Escape', () => this.ui.toggleSettings());
+    // Playgama reserves Esc (it leaves full screen), so its build has a sound key instead.
+    if (__PLAYGAMA__) this.input.on('KeyM', () => this.ui.toggleMute());
+    else this.input.on('Escape', () => this.ui.toggleSettings());
     this.input.onDeviceChange(() => this.ui.renderHint());
   }
 
@@ -282,6 +295,8 @@ class Game {
     }
   }
 
+  private musicLayers(zone: number) { return zone >= 5 ? 3 : zone >= 2 ? 2 : 1; }
+
   private vibrate(ms: number) {
     if (this.s.settings.vibration && this.input.device === 'touch' && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(ms);
   }
@@ -310,7 +325,7 @@ class Game {
         this.vibrate(35);
         analytics.log('zone_buy', { id: e.id, t: Math.round(this.s.playTime) });
         analytics.once('funnel_first_purchase', { t: Math.round(this.s.playTime) });
-        this.audio.layers = this.s.zoneIndex >= 5 ? 3 : this.s.zoneIndex >= 2 ? 2 : 1;
+        this.audio.layers = this.musicLayers(this.s.zoneIndex);
         this.announceZone(e.id);
         if (!this.world.currentZone) { this.audio.play('fanfare'); this.ui.toast(`${t('ui.farmDone')} ${t('ui.farmDoneGo')}`); }
         this.save();
@@ -461,7 +476,7 @@ class Game {
         break;
       case 'card':
         this.audio.play('card');
-        this.overlay.floatText(`${e.icon} ${t('ui.cardGot', { name: t(`card.${e.id}`) })}`, e.x, 2.8, e.z, 'float-golden');
+        this.overlay.floatText(`${own(e.id, e.icon)} ${t('ui.cardGot', { name: t(`card.${e.id}`) })}`, e.x, 2.8, e.z, 'float-golden');
         if (e.crystals) this.ui.toast(`📒 ${t('ui.cardSet', { n: e.crystals })}`);
         this.save();
         break;
@@ -553,14 +568,15 @@ class Game {
     const { rewarded } = await this.ads.show(id);
     if (!rewarded) { this.ui.toast(t('toast.adNoReward')); return; }
     const B = BALANCE.bonuses;
-    if (id === 'wheel') {
+    if (!__PLAYGAMA__ && id === 'wheel') {
       this.s.cooldowns.wheel = Date.now() + B.wheel.cooldown * 1000;
       this.ui.close();
       this.spinWheel();
       return;
     }
-    this.s.active[id] = B[id].duration;
-    this.s.cooldowns[id] = Date.now() + (B[id].duration + B[id].cooldown) * 1000;
+    const { duration, cooldown } = B[id as Exclude<BonusId, 'wheel'>];
+    this.s.active[id] = duration;
+    this.s.cooldowns[id] = Date.now() + (duration + cooldown) * 1000;
     this.audio.play('fanfare');
     this.ui.close();
     this.save();
@@ -647,7 +663,7 @@ class Game {
   private replaceSave(next: SaveState) {
     if (this.leaving) return;
     this.leaving = true;
-    this.platform.saveData(serialize(next, null)).then(() => location.reload(), (e) => {
+    this.platform.saveData(serialize(next, null)).then(() => this.platform.flush?.()).then(() => location.reload(), (e) => {
       this.leaving = false;
       this.platform.logError(`save failed: ${e}`);
       this.ui.toast(t('toast.saveFailed'));

@@ -13,6 +13,7 @@ import { timers } from '../core/timers';
 import { coin, h } from './dom';
 import { claimQuest, questDone } from '../game/quests';
 import { ICON } from '../render/overlay';
+import { own, rich } from './icons';
 
 export type BonusId = 'income2x' | 'superSpeed' | 'tempHelper' | 'wheel';
 
@@ -31,9 +32,15 @@ export interface UIHost {
   bonusReadyIn(id: BonusId): number;
   sfx(name: 'click' | 'buy' | 'hire' | 'fanfare'): void;
   platformMuted(): boolean;
+  /** The player has just finished something: a moment when an ad does not interrupt play. */
+  naturalPause(placement: string): void;
   debugStats(): string;
   version: string;
 }
+
+/** The wheel is a game of chance, which Playgama does not accept. */
+const BONUSES: BonusId[] = __PLAYGAMA__ ? ['income2x', 'superSpeed', 'tempHelper'] : ['income2x', 'superSpeed', 'tempHelper', 'wheel'];
+const watchLabel = () => `▶ ${t(__PLAYGAMA__ ? 'ui.watchAd' : 'ui.watch')}`;
 
 type Tab = 'workers' | 'machines' | 'animals' | 'market';
 
@@ -48,6 +55,7 @@ export class UI {
   private contestHtml = '';
   private rateEl!: HTMLDivElement;
   private upBtn!: HTMLButtonElement;
+  private muteBtn: HTMLButtonElement | null = null;
   private bonusBtn!: HTMLButtonElement;
   private bonusTimer!: HTMLSpanElement;
   private trophyBtn!: HTMLButtonElement;
@@ -88,7 +96,9 @@ export class UI {
     const bonusWrap = h('div', { class: 'bonus-wrap' }, this.bonusBtn, this.bonusTimer);
     this.trophyBtn = btn('trophy', t('ui.trophies'), '🏆', () => this.openTrophies());
     this.trophyBtn.append(h('i', { class: 'dot' }));
-    this.root.append(h('div', { class: 'hud-left' }, gear, this.upBtn, this.trophyBtn, bonusWrap));
+    if (__PLAYGAMA__) this.muteBtn = btn('mute', t('set.sound'), '', () => this.toggleMute());
+    this.root.append(h('div', { class: 'hud-left' }, gear, this.muteBtn, this.upBtn, this.trophyBtn, bonusWrap));
+    this.renderMute();
 
     this.goal = h('div', { class: 'goal', onclick: () => { if (!this.w.currentZone) this.openTrophies(); } });
     const tasks = h('div', { class: 'tasks' }, this.goal);
@@ -128,8 +138,27 @@ export class UI {
       this.hint.className = 'hint';
       const k = (key: string, label: string) => `<span class="key">${key}</span><span>${label}</span>`;
       this.hint.innerHTML = `<span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span><span>${t('hint.move')}</span>`
-        + k('U', t('hint.upgrades')) + k('Esc', t('hint.menu'));
+        + k('U', t('hint.upgrades')) + (__PLAYGAMA__ ? k('M', t('hint.sound')) : k('Esc', t('hint.menu')));
     }
+  }
+
+  /** One switch for music and effects together. */
+  toggleMute() {
+    const st = this.w.s.settings;
+    const on = !(st.musicOn || st.sfxOn);
+    st.musicOn = on;
+    st.sfxOn = on;
+    this.host.applySettings();
+    this.renderMute();
+    if (this.modalKind === 'settings') this.refreshSettings();
+  }
+
+  private renderMute() {
+    if (!this.muteBtn) return;
+    const st = this.w.s.settings;
+    const on = st.musicOn || st.sfxOn;
+    this.muteBtn.setAttribute('aria-pressed', String(!on));
+    this.muteBtn.firstElementChild!.innerHTML = rich(on ? ':ic-sound:' : ':ic-muted:');
   }
 
   /** Bounce the money counter, e.g. as banknotes reach the player. */
@@ -179,7 +208,7 @@ export class UI {
       // Every zone is bought: say so and point at the move to a new farm.
       this.goal.style.display = '';
       this.goal.classList.add('done');
-      this.goal.innerHTML = `<small>${t('ui.farmDone')}</small><div class="row"><b>${t('ui.farmDoneGo')}</b></div>`;
+      this.goal.innerHTML = rich(`<small>${t('ui.farmDone')}</small><div class="row"><b>${t('ui.farmDoneGo')}</b></div>`);
     }
     this.renderQuest();
     this.renderContest();
@@ -193,7 +222,7 @@ export class UI {
     this.crystalBox.style.display = showGems ? '' : 'none';
     this.crystalEl.textContent = fmt(s.crystals);
     const wIcon = this.w.weather === 'rain' ? (this.w.season === 'winter' ? '🌨️' : '🌧️') : this.w.weather === 'cloud' ? '⛅' : '☀️';
-    const skyHtml = `<span title="${t(`weather.${this.w.weather}`)}">${wIcon}</span><span>${t(`season.${this.w.season}Icon`)} <span class="nm">${t(`season.${this.w.season}`)} · </span>${fmtTime(seasonLeft(s.playTime))}</span>`;
+    const skyHtml = rich(`<span title="${t(`weather.${this.w.weather}`)}">${wIcon}</span><span>${t(`season.${this.w.season}Icon`)} <span class="nm">${t(`season.${this.w.season}`)} · </span>${fmtTime(seasonLeft(s.playTime))}</span>`);
     if (this.skyEl.innerHTML !== skyHtml) this.skyEl.innerHTML = skyHtml;
     this.skyEl.style.display = s.zoneIndex >= 2 ? '' : 'none';
     this.trophyBtn.style.display = s.tutorial >= 1 && s.zoneIndex >= 3 ? '' : 'none';
@@ -212,7 +241,7 @@ export class UI {
       const wait = this.host.bonusReadyIn('income2x');
       const active = s.active.income2x ?? 0;
       this.bonusTimer.textContent = active > 0 ? fmtTime(active) : wait > 0 ? fmtTime(wait) : fmtTime(BALANCE.bonuses.income2x.duration);
-      const anyReady = (['income2x', 'superSpeed', 'tempHelper', 'wheel'] as BonusId[]).some((b) => this.host.bonusReadyIn(b) <= 0);
+      const anyReady = BONUSES.some((b) => this.host.bonusReadyIn(b) <= 0);
       this.bonusBtn.classList.toggle('pulse', anyReady && active <= 0);
     }
 
@@ -250,7 +279,7 @@ export class UI {
     this.questHtml = html;
     this.questEl.style.display = html ? '' : 'none';
     this.questEl.classList.toggle('ready', html.endsWith('|r'));
-    this.questEl.innerHTML = html.replace(/\|r$/, '');
+    this.questEl.innerHTML = rich(html.replace(/\|r$/, ''));
   }
 
   private anyAffordable(): boolean {
@@ -287,10 +316,14 @@ export class UI {
 
   close(resume = true) {
     if (!this.modal) return;
+    const kind = this.modalKind;
     this.modal.remove();
     this.modal = null;
     this.modalKind = '';
-    if (resume) this.host.setPaused('modal', false);
+    if (!resume) return;
+    this.host.setPaused('modal', false);
+    if (kind === 'upgrades' || kind === 'trophies') this.host.naturalPause('menu_closed');
+    else if (kind === 'daily') this.host.naturalPause('daily_claimed');
   }
 
   private reopen() {
@@ -324,7 +357,7 @@ export class UI {
     if (html === this.contestHtml) return;
     this.contestHtml = html;
     this.contestEl.style.display = html ? '' : 'none';
-    this.contestEl.innerHTML = html;
+    this.contestEl.innerHTML = rich(html);
   }
 
   toggleUpgrades() { if (this.modalKind === 'upgrades') this.close(); else this.openUpgrades(); }
@@ -390,7 +423,7 @@ export class UI {
         list.append(h('div', { class: 'card promo' },
           h('div', { class: 'lines' }, h('b', {}, t('bonus.tempHelper.title')), h('small', {}, t('bonus.tempHelper.desc'))),
           h('button', { class: `watch ${wait > 0 ? 'off' : ''}`, onclick: () => { if (wait <= 0) void this.host.activateBonus('tempHelper'); } },
-            wait > 0 ? fmtTime(wait) : `▶ ${t('ui.watch')}`)));
+            wait > 0 ? fmtTime(wait) : watchLabel())));
       }
     } else if (this.tab === 'machines') {
       for (const m of MACHINE_TYPES) {
@@ -433,8 +466,8 @@ export class UI {
       for (const d of DECOR_IDS) {
         const def = BALANCE.decor[d];
         const has = s.decor.includes(d);
-        if (!decorOpen(w)) { list.append(locked(def.icon, t('ui.decorLocked'))); continue; }
-        list.append(card(def.icon, t(`decor.${d}`),
+        if (!decorOpen(w)) { list.append(locked(own(d, def.icon), t('ui.decorLocked'))); continue; }
+        list.append(card(own(d, def.icon), t(`decor.${d}`),
           h('small', { class: 'desc' }, t('ui.decorDesc', { n: Math.round(def.attract * 100) })),
           buyRow(t('ui.buy'), def.cost, s.money >= def.cost, has, () => buyDecor(w, d))));
       }
@@ -461,7 +494,7 @@ export class UI {
     // Crystal shop.
     wrap.append(h('h3', {}, t('ui.crystalShop')));
     const shop = h('div', { class: 'cards' });
-    const upIcon: Record<string, string> = { fair: '🎪', scarecrow: '🎃', goldTouch: '✨', rainDance: '🌧️' };
+    const upIcon: Record<string, string> = { fair: '🎪', scarecrow: own('scarecrow', '🎃'), goldTouch: '✨', rainDance: '🌧️' };
     for (const up of CRYSTAL_UPS) {
       const cost = crystalCost(w, up);
       const lvl = s.crystalUps[up] ?? 0;
@@ -498,14 +531,14 @@ export class UI {
     wrap.append(h('small', { class: 'desc' }, s.cardsPaid ? `✓ ${t('ui.albumDone')}` : t('ui.albumHow', { n: BALANCE.cards.setCrystals })));
     wrap.append(h('div', { class: 'album-grid' }, ...BALANCE.cards.set.map((c) => {
       const has = s.cards.includes(c.id);
-      return h('div', { class: `vcard ${has ? 'on' : ''}` }, h('span', {}, has ? c.icon : '❔'), h('small', {}, has ? t(`card.${c.id}`) : '???'));
+      return h('div', { class: `vcard ${has ? 'on' : ''}` }, h('span', {}, has ? own(c.id, c.icon) : '❔'), h('small', {}, has ? t(`card.${c.id}`) : '???'));
     })));
 
     // Wardrobe.
     wrap.append(h('h3', {}, t('ui.wardrobe')));
     const slots: CosmeticSlot[] = ['hat', 'outfit', 'dog'];
     const icons: Record<string, string> = {
-      'hat.cap': '🧢', 'hat.straw': '👒', 'hat.cowboy': '🤠', 'hat.beanie': '🧶', 'hat.crown': '👑',
+      'hat.cap': '🧢', 'hat.straw': '👒', 'hat.cowboy': '🤠', 'hat.beanie': '🧶', 'hat.crown': own('hat-crown', '👑'),
       'outfit.blue': '🟦', 'outfit.red': '🟥', 'outfit.green': '🟩', 'outfit.purple': '🟪', 'outfit.gold': '🟨',
       'dog.brown': '🐕', 'dog.black': '🐕‍🦺', 'dog.white': '🐩', 'dog.spotted': '🐶',
     };
@@ -552,6 +585,7 @@ export class UI {
     const s = this.w.s.settings;
     const set = <K extends keyof Settings>(k: K, v: Settings[K]) => {
       s[k] = v;
+      if (k === 'musicOn' || k === 'sfxOn') this.renderMute();
       analytics.log('setting_change', { key: k, value: v as unknown as string });
       this.host.applySettings();
     };
@@ -597,11 +631,13 @@ export class UI {
       h('div', { class: 'row' }, h('span', {}, t('set.resolution')),
         seg<number>([{ v: 0.6, label: '60%' }, { v: 0.8, label: '80%' }, { v: 1, label: '100%' }], s.resolution, (v) => set('resolution', v))),
       toggle('shadows', t('set.shadows')),
-      section('set.controls'),
-      seg<Settings['joystick']>([{ v: 'floating', label: t('set.floating') }, { v: 'fixed', label: t('set.fixed') }], s.joystick, (v) => set('joystick', v)),
-      toggle('leftHanded', t('set.leftHanded')),
-      toggle('vibration', t('set.vibration')),
-      section('set.language'),
+      ...(__PLAYGAMA__ && !this.host.isTouch() ? [] : [
+        section('set.controls'),
+        seg<Settings['joystick']>([{ v: 'floating', label: t('set.floating') }, { v: 'fixed', label: t('set.fixed') }], s.joystick, (v) => set('joystick', v)),
+        toggle('leftHanded', t('set.leftHanded')),
+        toggle('vibration', t('set.vibration')),
+      ]),
+      __PLAYGAMA__ ? h('h3', {}, `:ic-globe: ${t('set.language')}`) : section('set.language'),
       h('div', { class: 'langs' }, ...LANGUAGES.map((l) => h('button', {
         class: l.code === getLanguage() ? 'on' : '', lang: l.code,
         onclick: () => { s.lang = l.code; this.host.setLanguage(l.code); this.host.applySettings(); },
@@ -634,10 +670,10 @@ export class UI {
     const items: { id: BonusId; icon: string }[] = [
       { id: 'income2x', icon: '💰' }, { id: 'superSpeed', icon: '⚡' }, { id: 'tempHelper', icon: '🧑‍🌾' }, { id: 'wheel', icon: '🎡' },
     ];
-    for (const it of items) {
+    for (const it of items.filter((i) => BONUSES.includes(i.id))) {
       const wait = this.host.bonusReadyIn(it.id);
       const active = this.w.s.active[it.id] ?? 0;
-      const label = active > 0 ? `${t('ui.active')} ${fmtTime(active)}` : wait > 0 ? fmtTime(wait) : `▶ ${t('ui.watch')}`;
+      const label = active > 0 ? `${t('ui.active')} ${fmtTime(active)}` : wait > 0 ? fmtTime(wait) : watchLabel();
       list.append(h('div', { class: 'card promo' },
         h('div', { class: 'avatar', html: it.icon }),
         h('div', { class: 'lines' }, h('b', {}, t(`bonus.${it.id}.title`)), h('small', {}, t(`bonus.${it.id}.desc`))),
@@ -662,7 +698,7 @@ export class UI {
       h('small', {}, t('offline.sub', { time: fmtDuration(seconds) })),
       coins,
       h('div', { class: 'big-amount' }, coin(), `+${fmt(amount)}`),
-      adsAvailable ? h('button', { class: 'cta', onclick: () => void claim(true) }, `▶ ${t('offline.claim2x')}`, h('span', { class: 'pill' }, fmt(amount * 2))) : null,
+      adsAvailable ? h('button', { class: 'cta', onclick: () => void claim(true) }, `▶ ${t(__PLAYGAMA__ ? 'offline.claim2xAd' : 'offline.claim2x')}`, h('span', { class: 'pill' }, fmt(amount * 2))) : null,
       h('button', { class: 'secondary', onclick: () => void claim(false) }, t('offline.claim', { n: fmt(amount) })),
       h('small', { class: 'note' }, t('offline.limit', { time: fmtDuration(eco.offlineLimitSec(this.w.s)) })),
     );
@@ -724,7 +760,7 @@ function coinHtml() { return '<span class="coin"></span>'; }
 
 const ITEM_AV: Record<string, string> = {
   tomato: '🍅', corn: '🌽', egg: '🐔', milk: '🐄', truffle: '🐷', juice: '🧃', cheese: '🧀', pie: '🥧',
-  honey: '🐝', apple: '🍎', cider: '🍾', icecream: '🍦', wheat: '🌾', flour: '🌾', bread: '🍞', pumpkin: '🎃', gingerbread: '🍪', fish: '🎣', smoked: '🔥',
+  honey: '🐝', apple: '🍎', cider: '🍾', icecream: '🍦', wheat: '🌾', flour: '🌾', bread: '🍞', pumpkin: '🎃', gingerbread: '🍪', fish: '🎣', smoked: own('smokehouse', '🔥'),
   carrot: '🥕', potato: '🥔', chips: '🍟', cucumber: '🥒', pickles: '🫙', strawberry: '🍓', jam: '🍓', cabbage: '🥬', salad: '🥗', burger: '🍔',
 };
 const STALL_AV: Record<string, string> = { veg: '🥕', dairy: '🥛', food: '🍽️', sea: '🐟' };

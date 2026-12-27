@@ -1,0 +1,10 @@
+{
+  "advertisement": {
+    "interstitial": {
+      "placements": [{ "id": "menu_closed" }, { "id": "daily_claimed" }]
+    },
+    "rewarded": {
+      "placements": [{ "id": "income2x" }, { "id": "superSpeed" }, { "id": "tempHelper" }, { "id": "offline2x" }]
+    }
+  }
+}

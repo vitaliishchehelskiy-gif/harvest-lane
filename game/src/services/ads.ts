@@ -47,6 +47,6 @@ export function createAds(
   platform: PlatformService, mode: string, mockSeconds: number, present: (s: number) => Promise<boolean>,
 ): RewardedAds {
   if (mode === 'none') return new NoAds();
-  if (platform.name === 'youtube') return platform.showRewardedAd ? new PlatformAds(platform) : new NoAds();
+  if (__PLAYGAMA__ || platform.name === 'youtube') return platform.showRewardedAd ? new PlatformAds(platform) : new NoAds();
   return new MockAds(mockSeconds, present);
 }

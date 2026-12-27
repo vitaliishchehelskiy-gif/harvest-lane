@@ -4,6 +4,7 @@ import type { World } from '../game/world';
 import type { Renderer } from './renderer';
 import { fmt, t } from '../services/i18n';
 import { playerStackCap } from '../game/economy';
+import { rich, setText } from '../ui/icons';
 
 export const ICON: Record<ItemId, string> = {
   tomato: '🍅', corn: '🌽', egg: '🥚', milk: '🥛', truffle: '🍄', juice: '🧃', cheese: '🧀', pie: '🥧',
@@ -27,7 +28,7 @@ export class Overlay {
   constructor(private root: HTMLElement, private world: World, private r: Renderer) {
     this.hand = document.createElement('div');
     this.hand.className = 'tut-hand';
-    this.hand.textContent = '👆';
+    setText(this.hand, '👆');
     root.appendChild(this.hand);
   }
 
@@ -40,7 +41,7 @@ export class Overlay {
       this.pool.set(key, b);
     }
     b.used = true;
-    if (b.html !== html + cls) { b.el.className = `bubble ${cls}`; b.el.innerHTML = html; b.html = html + cls; }
+    if (b.html !== html + cls) { b.el.className = `bubble ${cls}`; b.el.innerHTML = rich(html); b.html = html + cls; }
     this.r.project(x, y, z, this.p);
     b.el.style.transform = `translate(${this.p.x.toFixed(1)}px, ${(this.p.y + dy).toFixed(1)}px) translate(-50%, -100%)`;
     b.el.style.display = '';
@@ -49,7 +50,7 @@ export class Overlay {
   floatText(text: string, x: number, y: number, z: number, cls = 'float-money') {
     const el = document.createElement('div');
     el.className = `floater ${cls}`;
-    el.textContent = text;
+    setText(el, text);
     this.root.appendChild(el);
     this.floaters.push({ el, x, y, z, life: 0 });
   }

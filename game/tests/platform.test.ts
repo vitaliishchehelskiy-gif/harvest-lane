@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Timers } from '../src/core/timers';
 import { bestScore, migrate, newState, prestigeState } from '../src/game/state';
-import { createPlatform } from '../src/platform/PlatformService';
+import { BridgePlatform, createPlatform } from '../src/platform/PlatformService';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -28,6 +28,58 @@ describe('Playables platform', () => {
     const p = sdk({}, sendScore);
     [10.7, 10, 5, 12].forEach((v) => p.sendScore(v));
     expect(sendScore.mock.calls).toEqual([[{ value: 10 }], [{ value: 12 }]]);
+  });
+});
+
+describe('Playgama Bridge platform', () => {
+  const bridge = (storage: object = {}) => {
+    const listeners: Record<string, ((v: any) => void)[]> = {};
+    const bus = {
+      on: (e: string, f: (v: any) => void) => { (listeners[e] ??= []).push(f); },
+      off: (e: string, f: (v: any) => void) => { listeners[e] = (listeners[e] ?? []).filter((x) => x !== f); },
+    };
+    const b = {
+      EVENT_NAME: { REWARDED_STATE_CHANGED: 'rewarded', PAUSE_STATE_CHANGED: 'pause', AUDIO_STATE_CHANGED: 'audio' },
+      storage, platform: { ...bus, isPaused: false },
+      advertisement: { ...bus, isRewardedSupported: true, isInterstitialSupported: true, showRewarded: vi.fn(), showInterstitial: vi.fn() },
+    };
+    return { b, p: new BridgePlatform(b), emit: (e: string, v: unknown) => [...(listeners[e] ?? [])].forEach((f) => f(v)), listeners };
+  };
+
+  it('never saves before a successful load', async () => {
+    const set = vi.fn(async () => {});
+    const { p } = bridge({ get: vi.fn().mockRejectedValueOnce(new Error('net')).mockResolvedValue(null), set });
+    await expect(p.loadData()).rejects.toThrow();
+    await expect(p.saveData('x')).rejects.toThrow();
+    expect(await p.loadData()).toBe('');
+    await p.saveData('x');
+    expect(set.mock.calls).toEqual([['save', 'x']]);
+  });
+
+  it('rewards only a video watched to the end, one at a time', async () => {
+    const { b, p, emit, listeners } = bridge();
+    const play = async (...states: string[]) => { const r = p.showRewardedAd!('x'); states.forEach((s) => emit('rewarded', s)); return r; };
+    expect(await play('loading', 'opened', 'rewarded', 'closed')).toBe(true);
+    expect(await play('opened', 'closed')).toBe(false);
+    expect(await play('failed')).toBe(false);
+    const open = p.showRewardedAd!('x');
+    expect(await p.showRewardedAd!('y')).toBe(false);
+    p.showInterstitialAd('menu_closed');
+    expect(b.advertisement.showInterstitial).not.toHaveBeenCalled();
+    emit('rewarded', 'failed');
+    await open;
+    expect(listeners.rewarded).toEqual([]);
+  });
+
+  it('reports a pause that began before the game listened', () => {
+    const { b, p, emit } = bridge();
+    b.platform.isPaused = true;
+    const pause = vi.fn(), resume = vi.fn();
+    p.onPause(pause); p.onResume(resume);
+    expect(pause).toHaveBeenCalledTimes(1);
+    emit('pause', false);
+    expect(resume).toHaveBeenCalledTimes(1);
+    expect(pause).toHaveBeenCalledTimes(1);
   });
 });
 

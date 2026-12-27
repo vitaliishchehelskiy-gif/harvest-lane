@@ -28,7 +28,9 @@ export class Input {
   private listeners: { key: string; cb: () => void }[] = [];
   private deviceListeners: (() => void)[] = [];
 
-  constructor(surface: HTMLElement, private toGround: (sx: number, sy: number) => Vec2 | null) {
+  /** `fixed`: the host has named the device, so the control scheme never switches on its own. */
+  constructor(surface: HTMLElement, private toGround: (sx: number, sy: number) => Vec2 | null, private fixed?: Device) {
+    if (fixed) this.device = fixed;
     this.base = document.createElement('div');
     this.base.className = 'joy-base';
     this.knob = document.createElement('div');
@@ -53,7 +55,7 @@ export class Input {
   onDeviceChange(cb: () => void) { this.deviceListeners.push(cb); }
 
   private setDevice(d: Device) {
-    if (this.device === d) return;
+    if (this.device === d || this.fixed) return;
     this.device = d;
     this.updateFixedStick();
     this.deviceListeners.forEach((l) => l());
@@ -71,7 +73,7 @@ export class Input {
   private onDown = (e: PointerEvent) => {
     if (!this.enabled) return;
     window.dispatchEvent(new Event('user-gesture'));
-    if (e.pointerType === 'mouse') {
+    if (this.fixed ? this.fixed === 'keyboard' : e.pointerType === 'mouse') {
       if (e.button !== 0) return;
       this.setDevice('keyboard');
       this.mouseId = e.pointerId;
