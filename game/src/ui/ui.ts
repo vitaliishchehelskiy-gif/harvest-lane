@@ -646,7 +646,7 @@ export class UI {
       toggle('reduceMotion', t('set.reduceMotion')),
       toggle('largeText', t('set.largeText')),
       section('set.data'),
-      h('div', { class: 'row foot' }, resetBtn, h('small', {}, `${t('set.version')} ${this.host.version}`)),
+      h('div', { class: 'row foot' }, resetBtn, h('small', {}, `${__PLAYGAMA__ ? 'Harvest Lane · ' : ''}${t('set.version')} ${this.host.version}`)),
       h('small', { class: 'credits' }, t('set.credits')),
     );
   }

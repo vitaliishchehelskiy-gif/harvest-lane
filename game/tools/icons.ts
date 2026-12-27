@@ -4,7 +4,12 @@ import { BALANCE, ItemId } from '../src/config';
 import * as M from '../src/render/models';
 import { ATLAS, COLS } from '../src/ui/icons';
 
-const SIZE = 128;
+// `?only=cow,pig&size=900`: a row of single large pictures instead of the atlas (used for covers).
+const query = new URLSearchParams(location.search);
+const SIZE = Number(query.get('size') ?? 128);
+const only = query.get('only')?.split(',');
+const names: readonly string[] = only ?? ATLAS;
+const cols = only ? only.length : COLS;
 const { part, mesh, character } = M;
 const SKIN = '#f2c9a0';
 const cyl = (a: number, b: number, h: number, n = 16) => new THREE.CylinderGeometry(a, b, h, n);
@@ -88,12 +93,12 @@ scene.add(sun, fill, new THREE.HemisphereLight('#ffffff', '#c9b48a', 1.7));
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -20, 20);
 
 const sheet = document.createElement('canvas');
-sheet.width = COLS * SIZE;
-sheet.height = Math.ceil(ATLAS.length / COLS) * SIZE;
+sheet.width = cols * SIZE;
+sheet.height = Math.ceil(names.length / cols) * SIZE;
 const g = sheet.getContext('2d')!;
 g.imageSmoothingQuality = 'high';
 
-ATLAS.forEach((name, i) => {
+names.forEach((name, i) => {
   const def = (BALANCE.items as Record<string, { color: string }>)[name];
   const shot: Shot = def
     ? { o: new THREE.Mesh(M.itemGeometry(name as ItemId, def.color), M.vcMaterial), yaw: FRONT.has(name) ? 0.35 : 0.6, pitch: FRONT.has(name) ? 0.35 : 0.5 }
@@ -123,7 +128,7 @@ ATLAS.forEach((name, i) => {
   cam.left = c.x - r; cam.right = c.x + r; cam.top = c.y + r; cam.bottom = c.y - r;
   cam.updateProjectionMatrix();
   gl.render(scene, cam);
-  const x = (i % COLS) * SIZE, y = Math.floor(i / COLS) * SIZE;
+  const x = (i % cols) * SIZE, y = Math.floor(i / cols) * SIZE;
   g.drawImage(gl.domElement, x, y, SIZE, SIZE);
   scene.remove(shot.o);
 });
