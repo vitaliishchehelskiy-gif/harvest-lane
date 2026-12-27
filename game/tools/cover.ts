@@ -336,7 +336,7 @@ gl.render(scene, cam);
 // ---------- title ----------
 const t = document.createElement('div');
 t.id = 't';
-t.style.fontSize = `${F.title}px`;
+t.style.fontSize = `${name === 'portrait' ? (F.title * W) / 1080 : F.title}px`; // portrait comes in 9:16 and 2:3
 t.style.top = `${F.top}%`;
 const word = (s: string, cls: string) => [...s].map((c, i) => {
   const k = i - (s.length - 1) / 2;
