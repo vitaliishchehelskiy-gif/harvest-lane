@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
@@ -28,32 +28,37 @@ function playgamaBridge(): Plugin {
   };
 }
 
-/** Swaps the YouTube SDK for the CrazyGames SDK, which CrazyGames requires to be loaded from its own address. */
+/** The CrazyGames SDK, which CrazyGames requires to be loaded from its own address, then audio and icons as base64. */
 function crazyGamesSdk(): Plugin {
   return {
     name: 'harvest-lane-crazygames',
     transformIndexHtml: {
       order: 'pre',
-      handler: (html) => portalPage(html, 'https://sdk.crazygames.com/crazygames-sdk-v3.js'),
+      handler: (html) => {
+        const paths = ['icons.webp', ...readdirSync('playgama/audio').map((f) => `audio/${f}`)];
+        const files = Object.fromEntries(paths.map((p) => [p, readFileSync(`playgama/${p}`, 'base64')]));
+        return portalPage(html, 'https://sdk.crazygames.com/crazygames-sdk-v3.js')
+          .replace('</head>', `  <script>window.gameFiles = ${JSON.stringify(files)}</script>\n  </head>`);
+      },
     },
   };
 }
 
 // Default: the Playables bundle, one self-contained HTML file without external requests.
 // `--mode playgama`: a folder with index.html, the bridge, its config, audio and icons, ready to be zipped.
-// `--mode crazygames`: the same folder without the bridge; the page loads the CrazyGames SDK.
+// `--mode crazygames`: one HTML file again, because CrazyGames takes no archives; only its SDK is loaded from outside.
 export default defineConfig(({ mode }) => {
   const playgama = mode === 'playgama', crazygames = mode === 'crazygames';
   const portal = playgama || crazygames;
   return {
     base: './',
     define: { __PORTAL__: JSON.stringify(portal), __CRAZYGAMES__: JSON.stringify(crazygames) },
-    publicDir: portal ? 'playgama' : false,
-    plugins: [playgama ? playgamaBridge() : crazygames ? crazyGamesSdk() : viteSingleFile()],
+    publicDir: playgama ? 'playgama' : false,
+    plugins: [playgama ? playgamaBridge() : crazygames && crazyGamesSdk(), !playgama && viteSingleFile()],
     build: {
       outDir: portal ? `dist-${mode}` : 'dist',
       target: 'es2020',
-      ...(portal ? {} : { assetsInlineLimit: 100_000_000 }),
+      ...(playgama ? {} : { assetsInlineLimit: 100_000_000 }),
       chunkSizeWarningLimit: 3000,
       reportCompressedSize: true,
     },

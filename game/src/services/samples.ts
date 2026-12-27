@@ -1,5 +1,6 @@
 import type { Settings } from '../game/state';
 import type { Sfx } from './audio';
+import { loadAudio } from '../platform/files';
 
 /** Loudness per effect, balanced against the music. */
 const GAIN: Record<Sfx, number> = {
@@ -48,8 +49,8 @@ export class SampleAudio {
 
   private async fetchFile(name: string) {
     try {
-      const r = await fetch(`./audio/${name}.mp3`);
-      if (r.ok) this.files.set(name, await r.arrayBuffer());
+      const raw = await loadAudio(name);
+      if (raw) this.files.set(name, raw);
     } catch { /* the game stays playable without this sound */ }
   }
 

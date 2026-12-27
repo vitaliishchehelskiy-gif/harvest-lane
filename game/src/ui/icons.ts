@@ -4,6 +4,8 @@
  * In the other builds `rich` returns its input untouched.
  */
 
+import { iconsUrl } from '../platform/files';
+
 /** Atlas cells in drawing order, COLS per row. */
 export const ATLAS = [
   'tomato', 'corn', 'egg', 'milk', 'truffle', 'juice', 'cheese', 'pie', 'honey', 'apple',
@@ -97,7 +99,7 @@ export async function loadIcons(): Promise<void> {
   for (const code in SYMBOL) MARKUP.set(code, `<i class="ic ${SYMBOL[code] in MONO ? 'ic-mono ' : ''}ic-${SYMBOL[code]}"></i>`);
 
   const uri = (body: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${body}</svg>`)}")`;
-  const css = [`.ic-3d{background-image:url(./icons.webp);background-size:${COLS * 100}% ${rows * 100}%}`];
+  const css = [`.ic-3d{background-image:url(${iconsUrl()});background-size:${COLS * 100}% ${rows * 100}%}`];
   for (const k in COLOR) css.push(`.ic-${k}{background-image:${uri(COLOR[k])}}`);
   for (const k in MONO) css.push(`.ic-${k}{-webkit-mask-image:${uri(MONO[k])};mask-image:${uri(MONO[k])}}`);
   const style = document.createElement('style');
@@ -110,7 +112,7 @@ export async function loadIcons(): Promise<void> {
   for (const k of keys) MARKUP.set(k.replace(/\uFE0F$/, ''), MARKUP.get(k)!);
 
   const img = new Image();
-  img.src = './icons.webp';
+  img.src = iconsUrl();
   try { await img.decode(); } catch { /* the page still works, only without these pictures */ }
 }
 
