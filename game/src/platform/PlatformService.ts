@@ -30,8 +30,17 @@ class YouTubePlatform implements PlatformService {
   constructor(private yt: any) {}
   firstFrameReady() { this.yt.game.firstFrameReady?.(); }
   gameReady() { this.yt.game.gameReady?.(); }
-  async loadData() { return (await this.yt.game.loadData?.()) ?? ''; }
-  async saveData(data: string) { await this.yt.game.saveData?.(data); }
+  private loaded = false;
+  async loadData() {
+    const data = (await this.yt.game.loadData()) ?? '';
+    this.loaded = true;
+    return data;
+  }
+  /** Saving is allowed only after a successful load, or it could overwrite existing progress. */
+  async saveData(data: string) {
+    if (!this.loaded) throw new Error('save data was not loaded');
+    await this.yt.game.saveData(data);
+  }
   async getLanguage() {
     try { return (await this.yt.system.getLanguage?.()) ?? null; } catch { return null; }
   }
@@ -51,7 +60,7 @@ class YouTubePlatform implements PlatformService {
     const fn = this.yt.ads?.requestRewardedAd;
     if (typeof fn !== 'function') return undefined;
     return async (placement: string) => {
-      try { const r = await fn.call(this.yt.ads, placement); return r !== false; } catch { return false; }
+      try { const r = await fn.call(this.yt.ads, placement); return r === true; } catch { return false; }
     };
   }
 }

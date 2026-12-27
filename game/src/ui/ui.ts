@@ -9,6 +9,7 @@ import type { World } from '../game/world';
 import { LANGUAGES, fmt, fmtDuration, fmtTime, getLanguage, onLanguageChange, t } from '../services/i18n';
 import type { RewardedAds } from '../services/ads';
 import { analytics } from '../services/analytics';
+import { timers } from '../core/timers';
 import { coin, h } from './dom';
 import { claimQuest, questDone } from '../game/quests';
 import { ICON } from '../render/overlay';
@@ -334,7 +335,7 @@ export class UI {
     const el = h('div', { class: 'toast' }, text);
     this.toastEl = el;
     this.root.append(el);
-    setTimeout(() => el.remove(), 2600);
+    timers.after(2600, () => el.remove());
   }
 
   // ---------- upgrades ----------
@@ -686,7 +687,7 @@ export class UI {
       const idx = spin();
       const turns = 5 * 360 + (360 - (360 / n) * idx - 180 / n);
       wheel.style.transform = `rotate(${turns}deg)`;
-      setTimeout(() => { onDone(idx); this.close(); }, 3300);
+      timers.after(3300, () => { onDone(idx); this.close(); });
     });
     this.open('wheel', t('bonus.wheel.title'), '🎡', h('div', { class: 'center' }, h('div', { class: 'wheel-wrap' }, pointer, wheel), btn), { pause: true, closable: false });
   }

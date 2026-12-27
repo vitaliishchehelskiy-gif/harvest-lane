@@ -2,11 +2,12 @@ import './ui/style.css';
 import { ADS_MODE, BALANCE, DEBUG_ECONOMY, ItemId, LAYOUT, MachineType, Vec2 } from './config';
 import { createPlatform, PlatformService } from './platform/PlatformService';
 import { World, GameEvent } from './game/world';
-import { SaveState, dayIndex, deserialize, newState, prestigeState, serialize, ResolvedQuality } from './game/state';
+import { SaveState, bestScore, dayIndex, deserialize, newState, prestigeState, serialize, ResolvedQuality } from './game/state';
 import * as eco from './game/economy';
 import { Renderer } from './render/renderer';
 import { Overlay } from './render/overlay';
 import { Input } from './core/input';
+import { timers } from './core/timers';
 import { AudioService, Sfx } from './services/audio';
 import { ICON } from './render/overlay';
 import { createAds, RewardedAds } from './services/ads';
@@ -46,6 +47,12 @@ class Game {
   private idleT = 0;
   private stuckPulsed = false;
   private started = false;
+  /** A replacement save (reset, new farm) is being written: ordinary saves must not overwrite it. */
+  private leaving = false;
+  private cancelSoon: (() => void) | null = null;
+  private resizePending = false;
+  private frozenAnims: Animation[] = [];
+  private onUnfreeze: (() => void) | null = null;
   private rafId = 0;
 
   constructor(private platform: PlatformService) {}
@@ -56,12 +63,15 @@ class Game {
   private get frozen() { return this.pauseReasons.has('platform'); }
 
   async boot() {
-    const blob = await this.platform.loadData().catch(() => '');
+    // Subscribed before anything else: the host may pause or mute while the game is still loading.
+    this.bindPlatform();
+    const blob = await this.loadSave();
     try { this.prevBlob = blob ? (JSON.parse(blob)?.cur ?? null) : null; } catch { this.prevBlob = null; }
     const loaded = deserialize(blob);
     const state = loaded ?? newState();
     const lang = resolveLanguage(await this.platform.getLanguage(), state.settings.lang);
     setLanguage(lang);
+    if (this.frozen) await new Promise<void>((resolve) => { this.onUnfreeze = resolve; });
 
     const now = Date.now();
     const offline = loaded ? eco.offlineEarnings(state, now) : { seconds: 0, amount: 0 };
@@ -80,7 +90,7 @@ class Game {
       isTouch: () => this.input.device === 'touch',
       inputMoved: () => this.input.moved,
       setPaused: (r, on) => this.setPaused(r, on),
-      applySettings: () => { this.applySettings(); this.save(); },
+      applySettings: () => { this.applySettings(); this.saveSoon(); },
       setLanguage: (c) => setLanguage(c),
       resetProgress: () => this.resetProgress(),
       prestige: () => this.prestige(),
@@ -108,17 +118,33 @@ class Game {
       this.ui.showOffline(offline.seconds, offline.amount, this.ads.isAvailable('offline2x'), (double) => this.claimOffline(offline.amount, double));
     }
     this.started = true;
-    if (!this.frozen) this.rafId = requestAnimationFrame(this.frame);
+    this.rafId = requestAnimationFrame(this.frame);
+  }
+
+  /** A failed load must not look like "no save": retry before starting a fresh farm. */
+  private async loadSave(): Promise<string> {
+    for (let i = 0; ; i++) {
+      try { return await this.platform.loadData(); } catch (e) {
+        if (i >= 2) { this.platform.logError(`load failed: ${e}`); return ''; }
+        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+      }
+    }
   }
 
   // ---------- platform, pause, input ----------
-  private bindSystem() {
-    window.addEventListener('resize', () => this.onResize());
-    window.addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 200));
+  private bindPlatform() {
+    // While frozen no input gets through. Capture phase, and registered before every other listener.
+    const block = (e: Event) => { if (this.frozen) e.stopImmediatePropagation(); };
+    for (const type of ['keydown', 'pointerdown', 'click', 'input']) window.addEventListener(type, block, true);
     this.platform.onPause(() => this.setPaused('platform', true));
     this.platform.onResume(() => this.setPaused('platform', false));
     this.audio.setPlatformEnabled(this.platform.isAudioEnabled());
     this.platform.onAudioEnabledChange((on) => this.audio.setPlatformEnabled(on));
+  }
+
+  private bindSystem() {
+    window.addEventListener('resize', () => this.onResize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 200));
     // Audio may start only after the first touch or key press.
     window.addEventListener('user-gesture', () => { this.audio.unlock(); this.audio.applySettings(this.s.settings); });
 
@@ -128,23 +154,48 @@ class Game {
   }
 
   setPaused(reason: string, on: boolean) {
-    const was = this.paused;
+    const wasPaused = this.paused, wasFrozen = this.frozen;
     if (on) this.pauseReasons.add(reason); else this.pauseReasons.delete(reason);
-    if (this.paused === was) return;
-    if (this.paused) {
-      this.input.reset();
-      this.world.input = { x: 0, z: 0 };
-      if (reason !== 'modal') this.audio.pause();
-      this.save();
-    } else {
-      this.audio.resume();
-      this.last = performance.now(); // no time jump after resume
-      this.acc = 0;
+    // Menus stop only the simulation; music plays on. Every other reason silences the game,
+    // even when a menu was already open.
+    this.audio.setPaused([...this.pauseReasons].some((r) => r !== 'modal'));
+    if (this.started) {
+      if (this.paused && !wasPaused) {
+        this.input.reset();
+        this.world.input = { x: 0, z: 0 };
+      }
+      if ((this.paused && !wasPaused) || (this.frozen && !wasFrozen)) this.save();
+      if (!this.paused && wasPaused) this.acc = 0;
     }
-    if (!this.frozen && !this.rafId && this.started) this.rafId = requestAnimationFrame(this.frame);
+    if (this.frozen !== wasFrozen) this.setFrozen(this.frozen);
+  }
+
+  /** Stops or restarts everything that runs outside the simulation: rendering, timers, animations, UI. */
+  private setFrozen(on: boolean) {
+    document.getElementById('app')!.inert = on;
+    if (on) {
+      cancelAnimationFrame(this.rafId);
+      timers.pause();
+      this.frozenAnims = document.getAnimations().filter((a) => a.playState === 'running');
+      this.frozenAnims.forEach((a) => a.pause());
+      return;
+    }
+    timers.resume();
+    this.frozenAnims.forEach((a) => a.play());
+    this.frozenAnims = [];
+    this.audio.setPlatformEnabled(this.platform.isAudioEnabled());
+    this.onUnfreeze?.();
+    this.onUnfreeze = null;
+    if (!this.started) return;
+    if (this.resizePending) this.onResize();
+    this.last = performance.now(); // no time jump after resume
+    this.rafId = requestAnimationFrame(this.frame);
   }
 
   private onResize() {
+    // Resizing clears the canvas and nothing may be drawn while frozen: catch up on resume.
+    this.resizePending = this.frozen;
+    if (this.frozen) return;
     const w = window.innerWidth, h = window.innerHeight;
     this.renderer.resize(w, h);
     document.documentElement.classList.toggle('portrait', h > w);
@@ -172,7 +223,6 @@ class Game {
 
   // ---------- main loop ----------
   private frame = (ts: number) => {
-    if (this.frozen) { this.rafId = 0; return; }
     this.rafId = requestAnimationFrame(this.frame);
     const minGap = this.s.settings.fps === 30 ? 1000 / 30 - 2 : 0;
     if (ts - this.lastRender < minGap) return;
@@ -273,6 +323,7 @@ class Game {
         break;
       case 'upgrade':
         analytics.log('upgrade_buy', { key: e.key, level: this.s.upgrades[e.key] });
+        this.saveSoon();
         break;
       case 'customerLeft':
         if (!e.happy) this.audio.play('sad');
@@ -558,31 +609,49 @@ class Game {
   }
 
   // ---------- persistence ----------
+  /** Saves within a second; bursts (upgrade taps, dragging a slider) become one write. */
+  private saveSoon() {
+    this.cancelSoon ??= timers.after(1000, () => this.save());
+  }
+
   save() {
-    if (!this.started) return;
+    this.cancelSoon?.();
+    this.cancelSoon = null;
+    if (!this.started || this.leaving) return;
     const st = this.world.snapshot();
     st.lastSeen = Date.now();
+    const best = st.bestScore = this.s.bestScore = bestScore(st);
     const blob = serialize(st, this.prevBlob);
     this.prevBlob = JSON.stringify(st);
-    void this.platform.saveData(blob).catch((e) => this.platform.logError(`save failed: ${e}`));
-    this.platform.sendScore(st.totalEarned);
+    // The score goes out only once the save holding it is stored, so the two always match.
+    void this.platform.saveData(blob)
+      .then(() => this.platform.sendScore(best), (e) => this.platform.logError(`save failed: ${e}`));
   }
 
   /** "Move to a new farm": a fresh farm with a permanent income multiplier and bonus crystals. */
   private prestige() {
     const st = this.world.snapshot();
     analytics.log('prestige', { n: st.prestige + 1, t: Math.round(st.playTime) });
-    const next = prestigeState(st);
-    this.started = false;
-    void this.platform.saveData(serialize(next, null)).then(() => location.reload());
+    this.replaceSave(prestigeState(st));
   }
 
   private resetProgress() {
     analytics.log('progress_reset');
     const fresh = newState();
     fresh.settings = { ...this.s.settings };
-    this.started = false;
-    void this.platform.saveData(serialize(fresh, null)).then(() => location.reload());
+    fresh.bestScore = bestScore(this.s); // the best score sent to YouTube outlives a reset
+    this.replaceSave(fresh);
+  }
+
+  /** Writes a new farm and restarts on it; if the write fails, the current farm simply goes on. */
+  private replaceSave(next: SaveState) {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.platform.saveData(serialize(next, null)).then(() => location.reload(), (e) => {
+      this.leaving = false;
+      this.platform.logError(`save failed: ${e}`);
+      this.ui.toast(t('toast.saveFailed'));
+    });
   }
 
   // ---------- quality ----------

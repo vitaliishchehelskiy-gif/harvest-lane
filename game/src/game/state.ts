@@ -38,6 +38,8 @@ export interface SaveState {
   v: number;
   money: number;
   totalEarned: number;
+  /** Best score reported to the platform: lifetime earnings, kept even after a progress reset. */
+  bestScore: number;
   unlocked: string[];
   zoneIndex: number;
   upgrades: Record<string, number>;
@@ -84,6 +86,10 @@ export interface SaveState {
   trophies: number;
 }
 
+export function bestScore(s: Pick<SaveState, 'bestScore' | 'totalEarned'>): number {
+  return Math.max(s.bestScore || 0, Math.floor(s.totalEarned || 0));
+}
+
 export interface Contest { item: ItemId; goal: number; progress: number; time: number }
 
 export interface BoardOrder { item: ItemId; qty: number; got: number; time: number; max: number; crystals: number; coins: number }
@@ -99,6 +105,7 @@ export function newState(now = Date.now()): SaveState {
     v: BALANCE.save.schemaVersion,
     money: BALANCE.startMoney,
     totalEarned: 0,
+    bestScore: 0,
     unlocked: [...BALANCE.startUnlocked],
     zoneIndex: 0,
     upgrades: {},
@@ -239,6 +246,7 @@ export function prestigeState(s: SaveState, now = Date.now()): SaveState {
     tutorial: Math.max(4, s.tutorial),
     playTime: s.playTime,
     totalEarned: s.totalEarned,
+    bestScore: bestScore(s),
     daily: { ...s.daily },
     cooldowns: { ...s.cooldowns },
     firstBonusSeen: s.firstBonusSeen,

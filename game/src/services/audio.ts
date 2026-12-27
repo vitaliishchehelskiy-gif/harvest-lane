@@ -25,25 +25,25 @@ export class AudioService {
   layers = 1;
 
   unlock() {
-    if (this.ctx) { if (!this.paused) void this.ctx.resume(); return; }
+    if (this.ctx) { this.sync(); return; }
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     this.ctx = new Ctx();
     this.master = this.ctx.createGain();
+    this.master.gain.value = 0;
     this.musicBus = this.ctx.createGain();
     this.sfxBus = this.ctx.createGain();
     this.musicBus.connect(this.master);
     this.sfxBus.connect(this.master);
     this.master.connect(this.ctx.destination);
     this.applyVolumes();
-    this.nextNoteTime = this.ctx.currentTime + 0.1;
-    if (!this.paused) this.musicTimer = window.setInterval(() => this.scheduleMusic(), 100);
+    this.sync();
   }
 
   get started() { return this.ctx !== null; }
   get platformMuted() { return !this.platformEnabled; }
 
-  setPlatformEnabled(on: boolean) { this.platformEnabled = on; this.applyVolumes(); }
+  setPlatformEnabled(on: boolean) { this.platformEnabled = on; this.sync(); }
 
   applySettings(s: Settings) { this.settings = s; this.applyVolumes(); }
 
@@ -51,22 +51,27 @@ export class AudioService {
     if (!this.ctx || !this.settings) return;
     const s = this.settings;
     const t = this.ctx.currentTime;
-    this.master.gain.setTargetAtTime(this.platformEnabled ? 0.9 : 0, t, 0.03);
+    this.master.gain.value = this.platformEnabled ? 0.9 : 0;
     this.musicBus.gain.setTargetAtTime(s.musicOn ? (s.music / 100) * 0.35 : 0, t, 0.05);
     this.sfxBus.gain.setTargetAtTime(s.sfxOn ? s.sfx / 100 : 0, t, 0.03);
   }
 
-  pause() {
-    this.paused = true;
-    if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = 0; }
-    void this.ctx?.suspend();
-  }
-  resume() {
-    this.paused = false;
+  setPaused(on: boolean) { this.paused = on; this.sync(); }
+
+  /** Runs the audio engine only while the game is neither paused nor muted by the platform. */
+  private sync() {
     if (!this.ctx) return;
+    this.applyVolumes();
+    if (this.paused || !this.platformEnabled) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = 0;
+      void this.ctx.suspend();
+      return;
+    }
     void this.ctx.resume();
+    if (this.musicTimer) return;
     this.nextNoteTime = this.ctx.currentTime + 0.1;
-    if (!this.musicTimer) this.musicTimer = window.setInterval(() => this.scheduleMusic(), 100);
+    this.musicTimer = window.setInterval(() => this.scheduleMusic(), 100);
   }
 
   private tone(freq: number, start: number, dur: number, type: OscillatorType, vol: number, bus: GainNode, slideTo?: number) {
@@ -116,7 +121,7 @@ export class AudioService {
 
   /** `n` raises the pitch: each item in the stack sounds a step higher. */
   play(name: Sfx, n = 0) {
-    if (!this.ctx || this.paused) return;
+    if (!this.ctx || this.paused || !this.platformEnabled) return;
     const now = this.ctx.currentTime;
     // Merge repeats of the same sound within 35 ms.
     if ((this.lastPlayed[name] ?? -1) > now - 0.035) return;

@@ -136,6 +136,7 @@
   "toast.soundOn": "Sound on",
   "toast.soundOff": "Sound off",
   "toast.adUnavailable": "Ads unavailable",
+  "toast.saveFailed": "Could not save. Try again",
   "toast.adNoReward": "Your bonus is waiting",
   "time.hm": "{h} h {m} min",
   "time.m": "{m} min",
