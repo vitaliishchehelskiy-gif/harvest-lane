@@ -14,10 +14,11 @@ import { loadIcons, own } from './ui/icons';
 import { ICON } from './render/overlay';
 import { createAds, RewardedAds } from './services/ads';
 import { analytics } from './services/analytics';
+import { PerfSampler } from './services/perf';
 import { fmt, resolveLanguage, setLanguage, t } from './services/i18n';
 import { BonusId, UI } from './ui/ui';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const STEP = 1 / 60;
 /** Workshop sounds by kind: frying, bubbling pots, chopping, grinding. */
 const CRAFT_SFX: Partial<Record<MachineType, Sfx>> = {
@@ -25,6 +26,8 @@ const CRAFT_SFX: Partial<Record<MachineType, Sfx>> = {
   jamkitchen: 'bubble', cheese: 'bubble', creamery: 'bubble', pickler: 'bubble', gingerhouse: 'bubble',
   saladbar: 'chop', blender: 'chop', mill: 'whir', press: 'whir',
 };
+/** What the player has done when `tutorial` leaves 0, 1, 2 and 3. */
+const TUTORIAL_STEPS = ['build_shelf', 'pick_tomato', 'stock_shelf', 'take_money'];
 const QUALITY_STEPS: ResolvedQuality[] = ['high', 'medium', 'low'];
 
 class Game {
@@ -56,6 +59,9 @@ class Game {
   private frozenAnims: Animation[] = [];
   private onUnfreeze: (() => void) | null = null;
   private rafId = 0;
+  private perf = new PerfSampler();
+  private tutorialSeen = 0;
+  private waitsForMove = false;
 
   constructor(private platform: PlatformService) {}
 
@@ -65,11 +71,13 @@ class Game {
   private get frozen() { return this.pauseReasons.has('platform'); }
 
   async boot() {
-    if (this.platform.init) await this.platform.init();
+    if (this.platform.init) await this.platform.init(VERSION);
+    this.stage('sdk');
     // Subscribed before anything else: the host may pause or mute while the game is still loading.
     this.bindPlatform();
     const blob = await this.loadSave();
     try { this.prevBlob = blob ? (JSON.parse(blob)?.cur ?? null) : null; } catch { this.prevBlob = null; }
+    this.stage('save');
     const loaded = deserialize(blob);
     const state = loaded ?? newState();
     const lang = resolveLanguage(await this.platform.getLanguage(), state.settings.lang);
@@ -77,7 +85,11 @@ class Game {
     if (this.frozen) await new Promise<void>((resolve) => { this.onUnfreeze = resolve; });
 
     if (this.audio instanceof SampleAudio) {
-      await Promise.all([this.audio.load((share) => this.platform.loadProgress?.(share * 0.9)), loadIcons()]);
+      this.platform.loadProgress?.(0.4);
+      await loadIcons();
+      this.stage('pictures');
+      this.platform.loadProgress?.(0.8);
+      void this.audio.load();
       this.audio.layers = this.musicLayers(state.zoneIndex);
     }
 
@@ -87,7 +99,13 @@ class Game {
     if (offline.seconds >= BALANCE.offline.minSeconds) this.world.applyOfflineProduction(offline.seconds);
 
     const canvas = document.getElementById('scene') as HTMLCanvasElement;
-    this.renderer = new Renderer(canvas, this.world);
+    try { this.renderer = new Renderer(canvas, this.world); } catch (e) {
+      this.platform.logError(`no 3D graphics: ${e}`);
+      this.stage('no_webgl');
+      this.platform.loadProgress?.(1);
+      this.showNoGraphics();
+      return;
+    }
     this.renderer.onCashArrive = () => this.ui?.popMoney();
     this.overlay = new Overlay(document.getElementById('overlay')!, this.world, this.renderer);
     const device = this.platform.deviceType;
@@ -128,9 +146,42 @@ class Game {
       analytics.log('offline_offer', { amount: offline.amount, seconds: Math.round(offline.seconds) });
       this.ui.showOffline(offline.seconds, offline.amount, this.ads.isAvailable('offline2x'), (double) => this.claimOffline(offline.amount, double));
     }
+    this.stage('ready');
+    this.tutorialSeen = state.tutorial;
+    this.waitsForMove = state.tutorial === 0;
+    document.addEventListener('visibilitychange', () => this.perf.skip());
     this.started = true;
     this.reportGameplay();
     this.rafId = requestAnimationFrame(this.frame);
+  }
+
+  /** How far loading got and when, to see where players give up. */
+  private stage(id: string) { this.platform.track?.('loading_stage', { stage_id: id, ms: Math.round(performance.now()) }); }
+
+  /** One step of the farm's progress, in the order they are walked: the first move, the first plot, the tutorial, then every zone. */
+  private progress(id: string, index: number) {
+    this.platform.track?.('progression_completed', { step_id: id, step_index: index, play_sec: Math.round(this.s.playTime) });
+  }
+
+  private trackProgress(ts: number) {
+    if (!this.platform.track) return;
+    if (this.waitsForMove && this.input.moved) { this.waitsForMove = false; this.progress('first_move', 1); }
+    for (; this.tutorialSeen < Math.min(this.s.tutorial, TUTORIAL_STEPS.length); this.tutorialSeen++) {
+      this.progress(TUTORIAL_STEPS[this.tutorialSeen], 3 + this.tutorialSeen);
+    }
+    if (this.paused) { this.perf.skip(); return; }
+    const sample = this.perf.frame(ts, this.s.settings.fps);
+    if (sample) this.platform.track('performance_sample', { ...sample, game_version: VERSION });
+  }
+
+  /** Without WebGL there is nothing to draw with: say so instead of leaving an empty green page. */
+  private showNoGraphics() {
+    const box = document.createElement('div'), text = document.createElement('div');
+    box.className = 'modal';
+    text.className = 'panel no-graphics';
+    text.textContent = t('ui.noWebgl');
+    box.append(text);
+    document.getElementById('ui')!.append(box);
   }
 
   /** A failed load must not look like "no save": retry before starting a fresh farm. */
@@ -271,6 +322,7 @@ class Game {
     this.overlay.update(dt, ts / 1000, this.s.tutorial < 4 ? guide : null);
     this.ui.update(dt, ts);
     this.measureFps(dt);
+    this.trackProgress(ts);
   };
 
   private tick() {
@@ -331,6 +383,8 @@ class Game {
         this.audio.play('buy');
         this.vibrate(35);
         analytics.log('zone_buy', { id: e.id, t: Math.round(this.s.playTime) });
+        // The first plot comes right after the first move; the first shelf is a tutorial step.
+        if (e.id !== 'shelf_tomato') this.progress(e.id, e.id === 'plot_tomato' ? 2 : 4 + this.s.zoneIndex);
         analytics.once('funnel_first_purchase', { t: Math.round(this.s.playTime) });
         this.audio.layers = this.musicLayers(this.s.zoneIndex);
         this.announceZone(e.id);

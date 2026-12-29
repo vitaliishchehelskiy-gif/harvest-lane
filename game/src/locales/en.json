@@ -138,6 +138,7 @@
   "toast.soundOn": "Sound on",
   "toast.soundOff": "Sound off",
   "toast.adUnavailable": "Ads unavailable",
+  "ui.noWebgl": "This game needs 3D graphics (WebGL), and they are turned off in this browser. Turn on WebGL or open the game in another browser, for example Chrome or Edge.",
   "toast.saveFailed": "Could not save. Try again",
   "toast.adNoReward": "Your bonus is waiting",
   "time.hm": "{h} h {m} min",

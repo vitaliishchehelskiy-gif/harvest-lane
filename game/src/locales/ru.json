@@ -138,6 +138,7 @@
   "toast.soundOn": "Звук включён",
   "toast.soundOff": "Звук выключен",
   "toast.adUnavailable": "Реклама недоступна",
+  "ui.noWebgl": "Игре нужна 3D-графика (WebGL), а в этом браузере она выключена. Включи WebGL или открой игру в другом браузере, например в Chrome или Edge.",
   "toast.saveFailed": "Не удалось сохранить. Попробуй ещё раз",
   "toast.adNoReward": "Бонус ждёт тебя",
   "time.hm": "{h} ч {m} мин",

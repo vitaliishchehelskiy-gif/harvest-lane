@@ -40,10 +40,9 @@ export class SampleAudio {
     this.stems.forEach((g, i) => g.gain.setTargetAtTime(i < n ? STEM_GAIN[i] : 0, this.ctx!.currentTime, 1.2));
   }
 
-  /** Effects load with the game; the music follows in the background. A missing file only leaves its sound out. */
-  async load(onProgress: (share: number) => void) {
-    let done = 0;
-    await Promise.all(NAMES.map(async (n) => { await this.fetchFile(n); onProgress(++done / NAMES.length); }));
+  /** Everything loads in the background, the effects before the music: the game does not wait for its sound. */
+  async load() {
+    await Promise.all(NAMES.map(async (n) => { await this.fetchFile(n); if (this.ctx) void this.decode(n); }));
     void Promise.all(STEMS.map((n) => this.fetchFile(`music-${n}`))).then(() => { if (this.ctx) void this.decodeMusic(); });
   }
 

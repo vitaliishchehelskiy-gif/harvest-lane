@@ -400,3 +400,4 @@ html.portrait .goal { max-width: calc(100vw - 230px); min-width: 130px; }
   .card.promo .lines { flex: 1 1 60%; }
   .card.promo .watch { width: 100%; }
 }
+.no-graphics { padding: 24px; font-size: 17px; line-height: 1.45; text-align: center; }

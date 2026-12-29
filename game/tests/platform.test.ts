@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PerfSampler } from '../src/services/perf';
 import { Timers } from '../src/core/timers';
 import { bestScore, migrate, newState, prestigeState } from '../src/game/state';
 import { BridgePlatform, CrazyGamesPlatform, createPlatform } from '../src/platform/PlatformService';
@@ -71,6 +72,15 @@ describe('Playgama Bridge platform', () => {
     expect(listeners.rewarded).toEqual([]);
   });
 
+  it('sets the version before the bridge starts, and statistics never throw', async () => {
+    const { b, p } = bridge();
+    const seen: unknown[] = [];
+    Object.assign(b, { initialize: async () => { seen.push((b as any).gameVersion); } });
+    await p.init('9.9');
+    expect(seen).toEqual(['9.9']);
+    expect(() => p.track('x', { a: 1 })).not.toThrow();
+  });
+
   it('reports a pause that began before the game listened', () => {
     const { b, p, emit } = bridge();
     b.platform.isPaused = true;
@@ -80,6 +90,20 @@ describe('Playgama Bridge platform', () => {
     emit('pause', false);
     expect(resume).toHaveBeenCalledTimes(1);
     expect(pause).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('performance sample', () => {
+  it('sums up 30 seconds of play and leaves pauses out', () => {
+    const perf = new PerfSampler();
+    let ts = 1000, out: Record<string, number> | null = null;
+    for (let i = 0; i < 900; i++) { out = perf.frame(ts += 20, 60); expect(out).toBeNull(); }
+    perf.skip();
+    ts += 60_000;
+    while (!out) out = perf.frame(ts += 20, 60);
+    expect(out).toMatchObject({ target_fps: 60, fps_avg: 50, fps_p10: 50, frame_time_max_ms: 20, frames_over_50ms: 0, active_ms: 30_000 });
+    expect(out.window_ms).toBeGreaterThan(90_000);
+    expect(perf.frame(ts + 20, 60)).toBeNull();
   });
 });
 

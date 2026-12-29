@@ -8,7 +8,7 @@
 export interface PlatformService {
   readonly name: string;
   /** Must finish before anything else is used, loaded or drawn. */
-  init?(): Promise<void>;
+  init?(version: string): Promise<void>;
   /** Share of the game that is loaded, 0..1. */
   loadProgress?(share: number): void;
   /** What the host says the player holds; undefined when it does not tell. */
@@ -28,6 +28,8 @@ export interface PlatformService {
   onResume(cb: () => void): void;
   sendScore(value: number): void;
   logError(message: string): void;
+  /** Anonymous game statistics, where the host collects them. Names are fixed, changing values go into the data. */
+  track?(name: string, data: Record<string, string | number | boolean>): void;
   /** Optional rewarded-ad hook; undefined when the platform has none. */
   showRewardedAd?(placement: string): Promise<boolean>;
   /** Optional full-screen ad for a natural pause; how often it really appears is up to the platform. */
@@ -86,7 +88,13 @@ export class BridgePlatform implements PlatformService {
   private adBusy = false;
   constructor(private b: any) {}
 
-  async init() { await this.b.initialize(); }
+  async init(version: string) {
+    this.b.gameVersion = version; // before initialize, so that every error report carries it
+    await this.b.initialize();
+  }
+  track(name: string, data: Record<string, string | number | boolean>) {
+    try { this.b.analytics.send(name, data); } catch { /* statistics must never disturb the game */ }
+  }
   loadProgress(share: number) { this.b.setGameLoadingProgress(Math.round(Math.min(1, Math.max(0, share)) * 100)); }
   get deviceType() { return this.b.device.type; }
   firstFrameReady() { /* Bridge has one message, sent by gameReady */ }
